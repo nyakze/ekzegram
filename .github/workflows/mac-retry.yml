@@ -12,11 +12,11 @@ on:
       lookback_hours:
         description: "Lookback window in hours"
         type: string
-        default: "3"
+        default: "6"
       max_attempts:
         description: "Maximum run attempts"
         type: string
-        default: "5"
+        default: "10"
       run_id:
         description: "Only retry this run ID (optional)"
         type: string
@@ -38,9 +38,9 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
-      MAX_ATTEMPTS: ${{ github.event.inputs.max_attempts || '5' }}
+      MAX_ATTEMPTS: ${{ github.event.inputs.max_attempts || '10' }}
       MAX_RERUNS: "5"
-      LOOKBACK_HOURS: ${{ github.event.inputs.lookback_hours || '3' }}
+      LOOKBACK_HOURS: ${{ github.event.inputs.lookback_hours || '6' }}
       DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
       ONLY_RUN_ID: ${{ github.event.inputs.run_id || '' }}
     steps:
@@ -60,10 +60,16 @@ jobs:
             --json databaseId,status,conclusion,attempt,createdAt,headSha,url \
             > runs.json
 
-          jq -r --arg since "$since" --argjson max "$MAX_ATTEMPTS" --arg only "$ONLY_RUN_ID" '
+          latest_run_id=$(jq -r '.[0].databaseId // empty' runs.json)
+          if [ -z "$ONLY_RUN_ID" ] && [ -z "$latest_run_id" ]; then
+            echo "No MacOS. runs found."
+            exit 0
+          fi
+
+          jq -r --arg since "$since" --argjson max "$MAX_ATTEMPTS" --arg only "$ONLY_RUN_ID" --argjson latest "${latest_run_id:-0}" '
             .[]
             | select(.createdAt >= $since)
-            | select($only == "" or (.databaseId | tostring) == $only)
+            | select(($only != "" and (.databaseId | tostring) == $only) or ($only == "" and .databaseId == $latest))
             | select(.status == "completed")
             | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")
             | select((.attempt // 1) < $max)
