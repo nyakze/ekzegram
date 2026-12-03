@@ -81,13 +81,14 @@ jobs:
               continue
             fi
 
-            cancelled_empty_ids=$(jq -r '
+            cancelled_empty_ids=$(jq -r --argjson max "$MAX_ATTEMPTS" '
               .jobs[]
               | select(.conclusion == "cancelled" and ((.steps // []) | length) == 0)
+              | select((.run_attempt // 1) < $max)
               | .id
             ' <<<"$jobs")
             if [ -z "$cancelled_empty_ids" ]; then
-              echo "  skip: no job cancelled before starting"
+              echo "  skip: no retryable job cancelled before starting"
               continue
             fi
 
@@ -100,22 +101,21 @@ jobs:
               continue
             fi
 
-            infra=false
+            infra_job_ids=()
             while IFS= read -r job_id; do
               annotations=$(gh api "repos/$REPO/check-runs/$job_id/annotations" 2>/dev/null || echo '[]')
               if jq -e 'any(.. | strings; test("was not acquired by Runner|runner.*not acquired"; "i"))' <<<"$annotations" >/dev/null; then
-                infra=true
-                break
+                infra_job_ids+=("$job_id")
               fi
             done <<<"$cancelled_empty_ids"
 
-            if [ "$infra" != "true" ]; then
+            if [ "${#infra_job_ids[@]}" -eq 0 ]; then
               echo "  skip: no runner-acquisition annotation"
               continue
             fi
 
             if [ "$DRY_RUN" = "true" ]; then
-              echo "  would rerun (dry-run)"
+              echo "  would rerun ${#infra_job_ids[@]} lost job(s): ${infra_job_ids[*]} (dry-run)"
               continue
             fi
 
@@ -124,8 +124,19 @@ jobs:
               break
             fi
 
-            if gh run rerun "$run_id" --repo "$REPO"; then
-              echo "  rerun requested"
+            if [ "${#infra_job_ids[@]}" -eq 1 ]; then
+              job_id="${infra_job_ids[0]}"
+              if gh run rerun "$run_id" --repo "$REPO" --job "$job_id"; then
+                echo "  job rerun requested ($job_id)"
+                reruns=$((reruns + 1))
+              elif gh run rerun "$run_id" --repo "$REPO"; then
+                echo "  job rerun failed; full run rerun requested"
+                reruns=$((reruns + 1))
+              else
+                echo "  rerun failed"
+              fi
+            elif gh run rerun "$run_id" --repo "$REPO"; then
+              echo "  full run rerun requested (${#infra_job_ids[@]} lost jobs)"
               reruns=$((reruns + 1))
             else
               echo "  rerun failed"
