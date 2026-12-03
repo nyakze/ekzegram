@@ -81,12 +81,22 @@ jobs:
               continue
             fi
 
-            all_cancelled_empty=$(jq '
-              (.jobs | length) > 0 and
-              ([.jobs[] | select(.conclusion == "cancelled" and ((.steps // []) | length) == 0)] | length) == (.jobs | length)
+            cancelled_empty_ids=$(jq -r '
+              .jobs[]
+              | select(.conclusion == "cancelled" and ((.steps // []) | length) == 0)
+              | .id
             ' <<<"$jobs")
-            if [ "$all_cancelled_empty" != "true" ]; then
-              echo "  skip: not all jobs are cancelled before starting"
+            if [ -z "$cancelled_empty_ids" ]; then
+              echo "  skip: no job cancelled before starting"
+              continue
+            fi
+
+            real_failure=$(jq '
+              [.jobs[] | select((.conclusion == "failure" or .conclusion == "timed_out") and ((.steps // []) | length) > 0)]
+              | length
+            ' <<<"$jobs")
+            if [ "$real_failure" -gt 0 ]; then
+              echo "  skip: real failure with executed steps"
               continue
             fi
 
@@ -97,7 +107,7 @@ jobs:
                 infra=true
                 break
               fi
-            done < <(jq -r '.jobs[].id' <<<"$jobs")
+            done <<<"$cancelled_empty_ids"
 
             if [ "$infra" != "true" ]; then
               echo "  skip: no runner-acquisition annotation"
