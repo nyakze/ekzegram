@@ -1,6 +1,10 @@
 name: Retry macOS runner outages
 
 on:
+  workflow_run:
+    workflows: ["MacOS."]
+    types: [completed]
+    branches: [dev]
   schedule:
     - cron: "*/10 * * * *"
   workflow_dispatch:
@@ -33,6 +37,7 @@ concurrency:
 
 jobs:
   retry:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -42,7 +47,7 @@ jobs:
       MAX_RERUNS: "5"
       LOOKBACK_HOURS: ${{ github.event.inputs.lookback_hours || '6' }}
       DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
-      ONLY_RUN_ID: ${{ github.event.inputs.run_id || '' }}
+      ONLY_RUN_ID: ${{ github.event.workflow_run.id || github.event.inputs.run_id || '' }}
     steps:
       - name: Retry macOS runs cancelled by runner shortage
         shell: bash
