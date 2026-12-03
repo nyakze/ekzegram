@@ -3603,17 +3603,15 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 				auto owned = base::make_unique_q<Ui::Menu::Action>(
 					_menu->menu(),
 					_menu->st().menu,
-					Ui::Menu::CreateAction(
-						_menu,
-						(isUponSelected > 1
-							? tr::lng_context_copy_selected_items(tr::now)
-							: tr::lng_context_copy_selected(tr::now)),
-						[=] {
-							copySelectedText();
-							if (hasSelectedItems()) {
-								clearSelected();
-							}
-						}),
+					(isUponSelected > 1
+						? tr::lng_context_copy_selected_items(tr::now)
+						: tr::lng_context_copy_selected(tr::now)),
+					[=] {
+						copySelectedText();
+						if (hasSelectedItems()) {
+							clearSelected();
+						}
+					},
 					&st::menuIconCopy,
 					&st::menuIconCopy);
 				// FORK (ekzegram): an anonymized copy shortcut on the row.
@@ -3790,17 +3788,15 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 				auto owned = base::make_unique_q<Ui::Menu::Action>(
 					_menu->menu(),
 					_menu->st().menu,
-					Ui::Menu::CreateAction(
-						_menu,
-						((isUponSelected > 1)
-							? tr::lng_context_copy_selected_items(tr::now)
-							: tr::lng_context_copy_selected(tr::now)),
-						[=] {
-							copySelectedText();
-							if (hasSelectedItems()) {
-								clearSelected();
-							}
-						}),
+					((isUponSelected > 1)
+						? tr::lng_context_copy_selected_items(tr::now)
+						: tr::lng_context_copy_selected(tr::now)),
+					[=] {
+						copySelectedText();
+						if (hasSelectedItems()) {
+							clearSelected();
+						}
+					},
 					&st::menuIconCopy,
 					&st::menuIconCopy);
 				addDepersonalized(owned.get());
