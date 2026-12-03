@@ -408,7 +408,9 @@ QByteArray Settings::serialize() const {
 		+ sizeof(qint32) // _mediaGridZoomStep
 		+ sizeof(qint32) // _pullToNextChannel
 		+ sizeof(qint32) // _chatFiltersTabsMode
-		+ sizeof(qint32)		+ sizeof(qint32)		+ ranges::accumulate(
+		+ sizeof(qint32)
+		+ sizeof(qint32)
+		+ ranges::accumulate(
 			skipTranslationLanguageCodes,
 			0,
 			[](int sum, const QString &code) {
@@ -417,7 +419,8 @@ QByteArray Settings::serialize() const {
 		+ Serialize::stringSize(translateToCode)
 		+ sizeof(qint32) // _checkForUpdates
 		+ sizeof(qint64) // _updateCheckLastTime
-		+ Serialize::stringSize(_updateCheckSeenTag);
+		+ Serialize::stringSize(_updateCheckSeenTag)
+		+ sizeof(qint32); // _sendSilentByDefault
 
 	auto result = QByteArray();
 	result.reserve(size);
@@ -607,6 +610,7 @@ QByteArray Settings::serialize() const {
 		stream << qint32(_checkForUpdates.current() ? 1 : 0);
 		stream << qint64(_updateCheckLastTime);
 		stream << _updateCheckSeenTag;
+		stream << qint32(_sendSilentByDefault ? 1 : 0);
 	}
 
 	Ensures(result.size() == size);
@@ -751,6 +755,7 @@ void Settings::addFromSerialized(
 		: 0;
 	qint32 usePlatformTranslation = _usePlatformTranslation ? 1 : 0;
 	qint32 systemTextReplace = _systemTextReplace.current() ? 1 : 0;
+	auto sendSilentByDefault = qint32(0);
 	qint32 languageCodesFormat = 0;
 	QStringList skipTranslationLanguageCodes;
 	QString translateToCode;
@@ -1199,6 +1204,10 @@ void Settings::addFromSerialized(
 					>> updateCheckSeenTag;
 			}
 		}
+		if (languageCodesFormat == kLanguageCodesFormat
+			&& !tailStream.atEnd()) {
+			tailStream >> sendSilentByDefault;
+		}
 	}
 	if (stream.status() != QDataStream::Ok) {
 		LOG(("App Error: "
@@ -1511,6 +1520,7 @@ void Settings::addFromSerialized(
 	_checkForUpdates = (checkForUpdates == 1);
 	_updateCheckLastTime = updateCheckLastTime;
 	_updateCheckSeenTag = updateCheckSeenTag;
+	_sendSilentByDefault = (sendSilentByDefault == 1);
 	_forkSettings.reload();
 }
 
@@ -1906,6 +1916,7 @@ void Settings::resetOnLastLogout() {
 	_lastSeenWarningSeen = false;
 	_sendFilesWay = Ui::SendFilesWay();
 	//_sendSubmitWay = Ui::InputSubmitSettings::Enter;
+	_sendSilentByDefault = false;
 	_soundOverrides = {};
 
 	_noWarningExtensions.clear();
