@@ -17,6 +17,10 @@ on:
         description: "Maximum run attempts"
         type: string
         default: "5"
+      run_id:
+        description: "Only retry this run ID (optional)"
+        type: string
+        default: ""
 
 permissions:
   actions: write
@@ -38,6 +42,7 @@ jobs:
       MAX_RERUNS: "5"
       LOOKBACK_HOURS: ${{ github.event.inputs.lookback_hours || '3' }}
       DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+      ONLY_RUN_ID: ${{ github.event.inputs.run_id || '' }}
     steps:
       - name: Retry macOS runs cancelled by runner shortage
         shell: bash
@@ -55,9 +60,10 @@ jobs:
             --json databaseId,status,conclusion,attempt,createdAt,headSha,url \
             > runs.json
 
-          jq -r --arg since "$since" --argjson max "$MAX_ATTEMPTS" '
+          jq -r --arg since "$since" --argjson max "$MAX_ATTEMPTS" --arg only "$ONLY_RUN_ID" '
             .[]
             | select(.createdAt >= $since)
+            | select($only == "" or (.databaseId | tostring) == $only)
             | select(.status == "completed")
             | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")
             | select((.attempt // 1) < $max)
