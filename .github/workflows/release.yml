@@ -101,7 +101,10 @@ jobs:
 
   dmg:
     name: macOS DMG images.
-    runs-on: macos-latest
+    # Important: this job only packs prebuilt arm64/x86_64 bundles with
+    # hdiutil; it does not need an arm64 runner. Use Intel to avoid the
+    # heavily contended macos-latest arm64 pool.
+    runs-on: macos-15-intel
     steps:
       - name: Download the macOS build artifacts.
         env:
