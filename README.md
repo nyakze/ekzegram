@@ -50,9 +50,7 @@ and Intel)** are on the [Releases][releases] page — a portable zip and an inst
 Windows, DMGs for macOS. The app keeps its profile separate from official Telegram
 Desktop, so both can be installed side by side.
 
-> **macOS:** the app is unsigned and not notarized. Drag `ekzegram.app` to
-> `/Applications`, remove the quarantine attribute, and see
-> [macOS: unsigned build](#macos-unsigned-build) for the exact commands.
+> **macOS:** the app is unsigned and not notarized. Drag `ekzegram.app` to `/Applications`, remove the quarantine attribute, and see [macOS: unsigned build](#macos-unsigned-build) for the exact commands.
 
 ### macOS: unsigned build
 

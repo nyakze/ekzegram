@@ -333,9 +333,7 @@ jobs:
           | \`ekzegram-macos-arm64.dmg\` | Release | Apple Silicon |
           | \`ekzegram-macos-x86_64.dmg\` | Release | Intel (also runs on Apple Silicon via Rosetta) |
 
-          > **macOS:** the app is **unsigned and not notarized**. See
-          > [how to open it](https://github.com/nyakze/ekzegram#macos-unsigned-build)
-          > before the first launch.
+          > **macOS:** the app is **unsigned and not notarized**. See [how to open it](https://github.com/nyakze/ekzegram#macos-unsigned-build) before the first launch.
 
           ### Warnings
 
