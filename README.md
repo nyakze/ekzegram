@@ -50,7 +50,7 @@ and Intel)** are on the [Releases][releases] page — a portable zip and an inst
 Windows, DMGs for macOS. The app keeps its profile separate from official Telegram
 Desktop, so both can be installed side by side.
 
-> **macOS:** the app is unsigned and not notarized. Drag `ekzegram.app` to `/Applications`, remove the quarantine attribute, and see [macOS: unsigned build](#macos-unsigned-build) for the exact commands.
+> **macOS:** see [macOS: unsigned build](#macos-unsigned-build) before the first launch.
 
 ### macOS: unsigned build
 
@@ -105,8 +105,8 @@ small commit stack so rebases stay cheap.
 * Unofficial. Not affiliated with or endorsed by Telegram; the name "Telegram" is used
   only to refer to the original product.
 * The application collects no user data — see [PRIVACY.md](PRIVACY.md).
-* Builds are **unsigned**: on Windows/macOS you may need to allow the app through
-  SmartScreen / Gatekeeper on first launch.
+* Windows builds are **unsigned**: SmartScreen may warn on first launch. For macOS,
+  see the [macOS note](#macos-unsigned-build).
 * Distributed under the same terms as upstream: GPLv3 with the OpenSSL exception.
 
 ---

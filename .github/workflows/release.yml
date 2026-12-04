@@ -333,12 +333,10 @@ jobs:
           | \`ekzegram-macos-arm64.dmg\` | Release | Apple Silicon |
           | \`ekzegram-macos-x86_64.dmg\` | Release | Intel (also runs on Apple Silicon via Rosetta) |
 
-          > **macOS:** the app is **unsigned and not notarized**. See [how to open it](https://github.com/nyakze/ekzegram#macos-unsigned-build) before the first launch.
-
           ### Warnings
 
-          * Binaries are **not code-signed**: Windows SmartScreen and macOS
-            Gatekeeper will warn.
+          * **Windows:** binaries are **not code-signed**; SmartScreen will warn.
+          * **macOS:** the app is **unsigned and not notarized**; see [how to open it](https://github.com/nyakze/ekzegram#macos-unsigned-build) before the first launch.
           * Auto-update is disabled: this build will never replace itself with the
             official Telegram Desktop. Portable installs get a "new release
             available" notice in the app instead.
