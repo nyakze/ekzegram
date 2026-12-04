@@ -50,6 +50,32 @@ and Intel)** are on the [Releases][releases] page — a portable zip and an inst
 Windows, DMGs for macOS. The app keeps its profile separate from official Telegram
 Desktop, so both can be installed side by side.
 
+> **macOS:** the app is unsigned and not notarized. Drag `ekzegram.app` to
+> `/Applications`, remove the quarantine attribute, and see
+> [macOS: unsigned build](#macos-unsigned-build) for the exact commands.
+
+### macOS: unsigned build
+
+The macOS binaries are **not code-signed or notarized**, so Gatekeeper blocks
+the first launch. This is expected for an unsigned build.
+
+1. Open the DMG and drag `ekzegram.app` to `/Applications` **before** the first
+   launch.
+2. Remove the quarantine attribute:
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/ekzegram.app
+   ```
+3. Open the app. If Gatekeeper still blocks it, right-click the app → **Open**,
+   or use **System Settings → Privacy & Security → Open Anyway**.
+4. If macOS reports that the app is damaged, clear all extended attributes and
+   try again:
+   ```bash
+   xattr -cr /Applications/ekzegram.app
+   ```
+
+Do not disable Gatekeeper globally (`spctl --master-disable`); removing the
+quarantine attribute from this app is enough.
+
 ## Building
 
 ```bash
