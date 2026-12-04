@@ -67,8 +67,11 @@ jobs:
           done <<< "$ARTIFACTS"
           BIN=$(find work -type f -name 'ekzegram.exe' | head -1)
           test -n "$BIN"
+          MODULES=$(find work -type d -name 'modules' -print -quit)
+          test -n "$MODULES"
           mkdir release
           cp "$BIN" release/ekzegram.exe
+          cp -r "$MODULES" release/modules
 
       - name: Install Inno Setup.
         shell: bash
@@ -144,6 +147,7 @@ jobs:
             # .app wrapper, so stage the folder around them.
             SRC="work/ekzegram-macos-$ARCH"
             test -f "$SRC/Contents/MacOS/ekzegram"
+            test -f "$SRC/Contents/Helpers/TelegramWidgetHelper"
             STAGE="stage-$ARCH"
             mkdir -p "$STAGE"
             mv "$SRC" "$STAGE/ekzegram.app"
@@ -240,14 +244,20 @@ jobs:
           LINUX_BIN=$(find work/Linux. -type f -name 'ekzegram' | head -1)
           WIN_BIN=$(find work/Windows. -type f -name 'ekzegram.exe' | head -1)
           test -n "$LINUX_BIN" && test -n "$WIN_BIN"
+          LINUX_DIR=$(dirname "$LINUX_BIN")
+          WIN_DIR=$(dirname "$WIN_BIN")
+          # The widget helper renders widgets out of process, so it ships beside the binary.
+          test -d "$LINUX_DIR/TelegramHelpers"
+          test -d "$WIN_DIR/modules"
 
-          tar -cJf dist/ekzegram-linux.tar.xz -C "$(dirname "$LINUX_BIN")" ekzegram
+          tar -cJf dist/ekzegram-linux.tar.xz -C "$LINUX_DIR" ekzegram TelegramHelpers
 
-          # The portable Windows zip: the binary plus the portable README.
+          # The portable Windows zip: the binary, the widget helper and the portable README.
           mkdir -p work/winzip
           cp "$WIN_BIN" work/winzip/ekzegram.exe
+          cp -r "$WIN_DIR/modules" work/winzip/modules
           cp packaging/windows/README.txt work/winzip/README.txt
-          (cd work/winzip && zip -q "$OLDPWD/dist/ekzegram-windows.zip" ekzegram.exe README.txt)
+          (cd work/winzip && zip -qr "$OLDPWD/dist/ekzegram-windows.zip" ekzegram.exe modules README.txt)
 
           (cd dist && sha256sum ekzegram-* > SHA256SUMS.txt)
           ls -lh dist
@@ -264,6 +274,10 @@ jobs:
               SHA256SUMS.txt; do
             test -f "dist/$f" || { echo "ERROR: missing dist/$f"; exit 1; }
           done
+          tar -tJf dist/ekzegram-linux.tar.xz | grep -qx 'TelegramHelpers/TelegramWidgetHelper' \
+            || { echo "ERROR: the Linux package has no widget helper"; exit 1; }
+          unzip -l dist/ekzegram-windows.zip | grep -q 'modules/.*/TelegramWidgetHelper.exe' \
+            || { echo "ERROR: the Windows package has no widget helper"; exit 1; }
           echo "All release assets present."
 
       - name: Ensure release tag at the built commit.

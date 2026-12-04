@@ -80,9 +80,9 @@ Name: "ua";      MessagesFile: "compiler:Languages\Ukrainian.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
-; FORK (ekzegram): the fork ships a single self-contained binary — no
-; Updater.exe (auto-update is disabled) and no widget helper modules.
+; FORK (ekzegram): auto-update is disabled, so no Updater.exe is shipped.
 Source: "{#ReleasePath}\ekzegram.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#ReleasePath}\modules\*"; DestDir: "{app}\modules"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 
 [Icons]
