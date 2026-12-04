@@ -1,4 +1,8 @@
-name: MacOS.
+# macOS x86_64 build (cross-built on the hosted arm64 runner). Kept separate
+# from mac-arm64.yml so each run completes independently and mac-retry can rerun
+# a lost job without waiting for the other architecture. Keep the build steps in
+# sync with mac-arm64.yml.
+name: MacOS x86_64.
 
 on:
   workflow_dispatch:
@@ -17,7 +21,8 @@ on:
       - 'LEGAL'
       - 'LICENSE'
       - '.github/**'
-      - '!.github/workflows/mac.yml'
+      - '!.github/workflows/mac-arm64.yml'
+      - '!.github/workflows/mac-x86_64.yml'
       - 'lib/xdg/**'
       - 'snap/**'
       - 'Telegram/build/docker/**'
@@ -34,7 +39,8 @@ on:
       - 'LEGAL'
       - 'LICENSE'
       - '.github/**'
-      - '!.github/workflows/mac.yml'
+      - '!.github/workflows/mac-arm64.yml'
+      - '!.github/workflows/mac-x86_64.yml'
       - 'lib/xdg/**'
       - 'snap/**'
       - 'Telegram/build/docker/**'
@@ -51,17 +57,11 @@ permissions:
 jobs:
 
   build:
-    name: MacOS ${{ matrix.arch }}
+    name: MacOS x86_64
     # FORK: depot-* runners belong to upstream's infra and are not available
     # here; a PR/tag/nightly run would queue forever. Use the hosted runner.
     runs-on: macos-latest
 
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: [arm64, x86_64]
-        defines:
-          - ""
     env:
       ONLY_CACHE: "false"
       PREPARE_PATH: "Telegram/build/prepare/prepare.py"
@@ -162,15 +162,20 @@ jobs:
       - name: Prune older Libraries caches.
         # FORK: the run-scoped Libraries keys accumulate one ~2.8 GB entry per
         # rebuild and would evict everything else from the 10 GB repository
-        # cache budget. Keep only the entry this run produced.
+        # cache budget. Arm64 and x86_64 are separate workflows with different
+        # run IDs, so each rebuild gets a different key; keep the newest key
+        # overall, otherwise the two concurrent prune steps would delete each
+        # other's cache.
         if: ${{ !cancelled() && env.PREPARE_REBUILT == 'true' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          CURRENT="${{ steps.cache-libs.outputs.cache-primary-key }}"
-          gh cache list -R "$GITHUB_REPOSITORY" --key "macOS-libs-" --json key --jq '.[].key' | while read -r key; do
-            [ "$key" = "$CURRENT" ] || gh cache delete "$key" -R "$GITHUB_REPOSITORY" || true
-          done
+          gh cache list -R "$GITHUB_REPOSITORY" --key "macOS-libs-" --limit 100 \
+            --json key,createdAt \
+            --jq 'sort_by(.createdAt, .key) | reverse | .[1:] | .[].key' \
+            | while read -r key; do
+                gh cache delete "$key" -R "$GITHUB_REPOSITORY" || true
+              done
 
       - name: Telegram Desktop build.
         run: |
@@ -178,36 +183,35 @@ jobs:
 
           # FORK: the Swift translation module cannot be built as a fat binary
           # in a single pass, so each architecture is configured and built on
-          # its own (the recipe of Telegram/build/build_mac.py) and shipped as
-          # a separate package.
+          # its own (the recipe of Telegram/build/build_mac.py) in a separate
+          # workflow and shipped as a separate package.
           # FORK: no compiler cache on macOS — the per-architecture object
           # sets do not fit the 10 GB repository cache budget together with
           # the dependency trees, and a partially filled cache brings no hits
           # on these full rebuilds. The budget goes to the Windows and Linux
           # compiler caches, which save more per gigabyte.
-          python3 Telegram/configure.py -GNinja -B "$PWD/out-${{ matrix.arch }}" \
+          python3 Telegram/configure.py -GNinja -B "$PWD/out-x86_64" \
           -D CMAKE_BUILD_TYPE=Release \
           -D CMAKE_OSX_ARCHITECTURES="x86_64;arm64" \
-          -D DESKTOP_APP_MAC_ARCH=${{ matrix.arch }} \
+          -D DESKTOP_APP_MAC_ARCH=x86_64 \
           -D DESKTOP_APP_ENABLE_LTO=ON \
           -D CMAKE_COMPILE_WARNING_AS_ERROR=ON \
           -D TDESKTOP_API_ID=${{ secrets.TDESKTOP_API_ID }} \
           -D TDESKTOP_API_HASH=${{ secrets.TDESKTOP_API_HASH }} \
           -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON \
-          -D DESKTOP_APP_DISABLE_CRASH_REPORTS=OFF \
-          ${{ matrix.defines && format('-D {0}=ON', matrix.defines) || '' }}
+          -D DESKTOP_APP_DISABLE_CRASH_REPORTS=OFF
 
-          cmake --build "$PWD/out-${{ matrix.arch }}" --target Telegram --parallel
+          cmake --build "$PWD/out-x86_64" --target Telegram --parallel
 
       - name: Strip symbols.
         run: |
-          find "$REPO_NAME/out-${{ matrix.arch }}/ekzegram.app" -type f | while read -r f; do
+          find "$REPO_NAME/out-x86_64/ekzegram.app" -type f | while read -r f; do
             strip -x "$f" 2>/dev/null || true
           done
 
       - uses: actions/upload-artifact@v7
         name: Upload artifact.
         with:
-          name: ekzegram-macos-${{ matrix.arch }}
-          path: ${{ env.REPO_NAME }}/out-${{ matrix.arch }}/ekzegram.app
+          name: ekzegram-macos-x86_64
+          path: ${{ env.REPO_NAME }}/out-x86_64/ekzegram.app
           retention-days: 30

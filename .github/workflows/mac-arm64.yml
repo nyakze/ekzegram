@@ -1,0 +1,216 @@
+# macOS arm64 build. Kept separate from mac-x86_64.yml so each run completes
+# independently and mac-retry can rerun a lost job without waiting for the other
+# architecture. Keep the build steps in sync with mac-x86_64.yml.
+name: MacOS arm64.
+
+on:
+  workflow_dispatch:
+  push:
+    # Pushes to the canary or private-ci branches run their own workflows.
+    branches-ignore:
+      - public-canary
+      - private-canary
+      - 'private-ci/**'
+      - 'private-ci-*'
+      - 'win7-gate-*'
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+      - 'changelog.txt'
+      - 'LEGAL'
+      - 'LICENSE'
+      - '.github/**'
+      - '!.github/workflows/mac-arm64.yml'
+      - '!.github/workflows/mac-x86_64.yml'
+      - 'lib/xdg/**'
+      - 'snap/**'
+      - 'Telegram/build/docker/**'
+      - 'Telegram/Resources/uwp/**'
+      - 'Telegram/Resources/winrc/**'
+      - 'Telegram/SourceFiles/platform/win/**'
+      - 'Telegram/SourceFiles/platform/linux/**'
+      - 'Telegram/configure.bat'
+  pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+      - 'changelog.txt'
+      - 'LEGAL'
+      - 'LICENSE'
+      - '.github/**'
+      - '!.github/workflows/mac-arm64.yml'
+      - '!.github/workflows/mac-x86_64.yml'
+      - 'lib/xdg/**'
+      - 'snap/**'
+      - 'Telegram/build/docker/**'
+      - 'Telegram/Resources/uwp/**'
+      - 'Telegram/Resources/winrc/**'
+      - 'Telegram/SourceFiles/platform/win/**'
+      - 'Telegram/SourceFiles/platform/linux/**'
+      - 'Telegram/configure.bat'
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+
+  build:
+    name: MacOS arm64
+    # FORK: depot-* runners belong to upstream's infra and are not available
+    # here; a PR/tag/nightly run would queue forever. Use the hosted runner.
+    runs-on: macos-latest
+
+    env:
+      ONLY_CACHE: "false"
+      PREPARE_PATH: "Telegram/build/prepare/prepare.py"
+      # FORK: the prepared Libraries tree depends on these arguments, so they
+      # are part of the cache key; otherwise an exact hit restores a tree built
+      # with different arguments and the rebuild never gets saved.
+      PREPARE_ARGS: "silent"
+
+    steps:
+      - name: Get repository name.
+        run: echo "REPO_NAME=${GITHUB_REPOSITORY##*/}" >> $GITHUB_ENV
+
+      - name: Clone.
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          path: ${{ env.REPO_NAME }}
+
+      - name: First set up.
+        run: |
+          sudo chown -R `whoami`:admin /usr/local/share
+
+          brew update
+          brew upgrade || true
+          brew install automake libtool meson nasm ninja pkg-config
+
+          # Disable spotlight.
+          sudo mdutil -a -i off
+
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+
+          sudo sed -i '' '/CMAKE_${lang}_FLAGS_DEBUG_INIT/s/ -g//' /opt/homebrew/share/cmake/Modules/Compiler/GNU.cmake
+
+      - name: Libraries cache.
+        id: cache-libs
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            Libraries
+            ThirdParty
+          # FORK: a unique primary key with a newest-first prefix restore.
+          # A static exact key could never be re-saved after prepare had to
+          # rebuild (a toolchain update on the runner image invalidates every
+          # stage key inside prepare.py), so every run kept paying the full
+          # dependency rebuild forever. prepare.py validates the restored
+          # tree stage by stage anyway, so restoring the newest one is safe.
+          # v2: the previous cache was saved after trimming Rust crate sources,
+          # which left cache_keys for stages that could no longer rebuild.
+          key: ${{ runner.OS }}-libs-v2-${{ env.PREPARE_ARGS }}-${{ hashFiles(format('{0}/{1}', env.REPO_NAME, env.PREPARE_PATH)) }}-${{ github.run_id }}
+          restore-keys: ${{ runner.OS }}-libs-v2-${{ env.PREPARE_ARGS }}-
+
+      - name: Libraries.
+        run: |
+          touch "$RUNNER_TEMP/prepare-stamp"
+          # FORK: a trimmed cache can keep cache_keys for Rust crates whose
+          # Cargo.toml was deleted by "Free up some disk space". Invalidate
+          # those stages so prepare.py rebuilds them instead of skipping.
+          for crate in tlottie wallet-engine tinyasr tinylid; do
+            if [ ! -f "Libraries/$crate/Cargo.toml" ]; then
+              rm -f "Libraries/cache_keys/$crate"
+            fi
+          done
+          for crate in tmath tmarkdown; do
+            if [ ! -f "Libraries/$crate/ffi/Cargo.toml" ]; then
+              rm -f "Libraries/cache_keys/$crate"
+            fi
+          done
+          ./$REPO_NAME/Telegram/build/prepare/mac.sh $PREPARE_ARGS
+          # FORK: a rebuilt stage rewrites its cache_keys marker, a no-op run
+          # touches nothing (restored mtimes predate the stamp). Save only a
+          # rebuilt tree below.
+          if find Libraries/cache_keys ThirdParty/cache_keys -newer "$RUNNER_TEMP/prepare-stamp" | grep -q .; then
+            echo "PREPARE_REBUILT=true" >> $GITHUB_ENV
+          else
+            echo "PREPARE_REBUILT=false" >> $GITHUB_ENV
+          fi
+
+      - name: Free up some disk space.
+        # FORK: */out/src/* and */local/src/* are kept — they hold generated
+        # sources required by the build (wallet_engine.cpp; the macOS script
+        # installs under Libraries/local, the Windows one under tdesktop_rust/out).
+        # FORK: keep Rust crate sources; tdesktop_rust can rebuild and needs
+        # their Cargo.toml/src when a Rust dependency revision changes.
+        run: find Libraries '(' '(' ! '(' -name '*.a' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/out/src/*' -o -path '*/local/src/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/tlottie/*' -o -path '*/wallet-engine/*' -o -path '*/tinyasr/*' -o -path '*/tinylid/*' -o -path '*/tmath/*' -o -path '*/tmarkdown/*' -o -perm +111 ')' -type f ')' -o -empty ')' -delete
+
+      # FORK: save the trimmed Libraries right here — the post step of
+      # actions/cache skips saving when a later step fails, which threw away
+      # the ~2h dependency build of every failed run.
+      - name: Save Libraries cache.
+        if: env.PREPARE_REBUILT == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            Libraries
+            ThirdParty
+          key: ${{ steps.cache-libs.outputs.cache-primary-key }}
+
+      - name: Prune older Libraries caches.
+        # FORK: the run-scoped Libraries keys accumulate one ~2.8 GB entry per
+        # rebuild and would evict everything else from the 10 GB repository
+        # cache budget. Arm64 and x86_64 are separate workflows with different
+        # run IDs, so each rebuild gets a different key; keep the newest key
+        # overall, otherwise the two concurrent prune steps would delete each
+        # other's cache.
+        if: ${{ !cancelled() && env.PREPARE_REBUILT == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh cache list -R "$GITHUB_REPOSITORY" --key "macOS-libs-" --limit 100 \
+            --json key,createdAt \
+            --jq 'sort_by(.createdAt, .key) | reverse | .[1:] | .[].key' \
+            | while read -r key; do
+                gh cache delete "$key" -R "$GITHUB_REPOSITORY" || true
+              done
+
+      - name: Telegram Desktop build.
+        run: |
+          cd $REPO_NAME
+
+          # FORK: the Swift translation module cannot be built as a fat binary
+          # in a single pass, so each architecture is configured and built on
+          # its own (the recipe of Telegram/build/build_mac.py) in a separate
+          # workflow and shipped as a separate package.
+          # FORK: no compiler cache on macOS — the per-architecture object
+          # sets do not fit the 10 GB repository cache budget together with
+          # the dependency trees, and a partially filled cache brings no hits
+          # on these full rebuilds. The budget goes to the Windows and Linux
+          # compiler caches, which save more per gigabyte.
+          python3 Telegram/configure.py -GNinja -B "$PWD/out-arm64" \
+          -D CMAKE_BUILD_TYPE=Release \
+          -D CMAKE_OSX_ARCHITECTURES="x86_64;arm64" \
+          -D DESKTOP_APP_MAC_ARCH=arm64 \
+          -D DESKTOP_APP_ENABLE_LTO=ON \
+          -D CMAKE_COMPILE_WARNING_AS_ERROR=ON \
+          -D TDESKTOP_API_ID=${{ secrets.TDESKTOP_API_ID }} \
+          -D TDESKTOP_API_HASH=${{ secrets.TDESKTOP_API_HASH }} \
+          -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON \
+          -D DESKTOP_APP_DISABLE_CRASH_REPORTS=OFF
+
+          cmake --build "$PWD/out-arm64" --target Telegram --parallel
+
+      - name: Strip symbols.
+        run: |
+          find "$REPO_NAME/out-arm64/ekzegram.app" -type f | while read -r f; do
+            strip -x "$f" 2>/dev/null || true
+          done
+
+      - uses: actions/upload-artifact@v7
+        name: Upload artifact.
+        with:
+          name: ekzegram-macos-arm64
+          path: ${{ env.REPO_NAME }}/out-arm64/ekzegram.app
+          retention-days: 30

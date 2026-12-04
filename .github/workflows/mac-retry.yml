@@ -2,7 +2,7 @@ name: Retry macOS runner outages
 
 on:
   workflow_run:
-    workflows: ["MacOS."]
+    workflows: ["MacOS.", "MacOS arm64.", "MacOS x86_64."]
     types: [completed]
     branches: [dev]
   schedule:
@@ -55,30 +55,67 @@ jobs:
           set -euo pipefail
 
           since=$(date -u -d "$LOOKBACK_HOURS hours ago" +%Y-%m-%dT%H:%M:%SZ)
-          echo "Looking for MacOS. runs on dev since $since (max attempts: $MAX_ATTEMPTS, dry-run: $DRY_RUN)"
+          echo "Looking for MacOS arm64/x86_64 (and legacy MacOS.) runs on dev since $since (max attempts: $MAX_ATTEMPTS, dry-run: $DRY_RUN)"
 
-          gh run list \
-            --repo "$REPO" \
-            --workflow "MacOS." \
-            --branch dev \
-            --limit 50 \
-            --json databaseId,status,conclusion,attempt,createdAt,headSha,url \
-            > runs.json
+          if [ -n "$ONLY_RUN_ID" ]; then
+            # workflow_run passes one specific run. Fetch it by ID: the legacy
+            # combined "MacOS." workflow no longer exists, so it cannot be
+            # looked up by name.
+            if ! gh run view "$ONLY_RUN_ID" --repo "$REPO" \
+              --json databaseId,status,conclusion,attempt,createdAt,headSha,url,workflowName \
+              > run.json; then
+              echo "Could not fetch run $ONLY_RUN_ID."
+              exit 0
+            fi
+            jq -s '.' run.json > runs.json
+          else
+            echo '[]' > runs.json
+            for workflow in "MacOS arm64." "MacOS x86_64."; do
+              # The schedule needs the latest run per workflow so a lost x86_64
+              # job is retried even while arm64 is still running.
+              if runs=$(gh run list \
+                --repo "$REPO" \
+                --workflow "$workflow" \
+                --branch dev \
+                --limit 50 \
+                --json databaseId,status,conclusion,attempt,createdAt,headSha,url,workflowName); then
+                jq --argjson add "$runs" '. + $add' runs.json > runs.tmp
+                mv runs.tmp runs.json
+              else
+                echo "  note: no '$workflow' runs yet"
+              fi
+            done
+            # Legacy combined workflow: it has been removed, so list all dev
+            # runs and filter by name instead of resolving the deleted workflow.
+            if runs=$(gh run list \
+              --repo "$REPO" \
+              --branch dev \
+              --limit 100 \
+              --json databaseId,status,conclusion,attempt,createdAt,headSha,url,workflowName); then
+              legacy=$(jq '[.[] | select(.workflowName == "MacOS.")]' <<<"$runs")
+              jq --argjson add "$legacy" '. + $add' runs.json > runs.tmp
+              mv runs.tmp runs.json
+            else
+              echo "  note: could not list legacy MacOS. runs"
+            fi
+          fi
 
-          latest_run_id=$(jq -r '.[0].databaseId // empty' runs.json)
-          if [ -z "$ONLY_RUN_ID" ] && [ -z "$latest_run_id" ]; then
-            echo "No MacOS. runs found."
+          if [ "$(jq 'length' runs.json)" -eq 0 ]; then
+            echo "No MacOS runs found."
             exit 0
           fi
 
-          jq -r --arg since "$since" --argjson max "$MAX_ATTEMPTS" --arg only "$ONLY_RUN_ID" --argjson latest "${latest_run_id:-0}" '
-            .[]
-            | select(.createdAt >= $since)
-            | select(($only != "" and (.databaseId | tostring) == $only) or ($only == "" and .databaseId == $latest))
+          jq -r --arg since "$since" --argjson max "$MAX_ATTEMPTS" '
+            [
+              .[]
+              | select(.createdAt >= $since)
+            ]
+            | group_by(.workflowName) | map(max_by(.createdAt))
+            | .[]
             | select(.status == "completed")
             | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")
             | select((.attempt // 1) < $max)
-            | [.databaseId, (.attempt // 1), .conclusion, .headSha, .url]
+            | [.databaseId, (.attempt // 1), .conclusion, .headSha, .url, .workflowName]
             | @tsv
           ' runs.json > candidates.tsv
 
@@ -88,8 +125,8 @@ jobs:
           fi
 
           reruns=0
-          while IFS=$'\t' read -r run_id attempt conclusion head_sha url; do
-            echo "Checking run $run_id (attempt $attempt, $conclusion, $head_sha): $url"
+          while IFS=$'\t' read -r run_id attempt conclusion head_sha url workflow_name; do
+            echo "Checking $workflow_name run $run_id (attempt $attempt, $conclusion, $head_sha): $url"
 
             jobs=$(gh api "repos/$REPO/actions/runs/$run_id/jobs?per_page=100")
             job_count=$(jq '.jobs | length' <<<"$jobs")

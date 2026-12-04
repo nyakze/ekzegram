@@ -115,19 +115,24 @@ jobs:
         run: |
           set -euo pipefail
           SHA="${{ inputs.source_sha }}"
-          RUN=$(gh run list --repo "$GITHUB_REPOSITORY" --limit 100 --json databaseId,name,headSha,conclusion \
-            --jq "[.[] | select(.name==\"MacOS.\" and (.headSha|startswith(\"$SHA\")) and .conclusion==\"success\") | .databaseId][0] // \"\"")
-          if [ -z "$RUN" ] || [ "$RUN" = "null" ]; then
-            echo "ERROR: no successful 'MacOS.' run found for commit $SHA"
-            exit 1
-          fi
-          ARTIFACTS=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts" \
-            --jq '[.artifacts[] | select(.name | startswith("ekzegram")) | .name] | .[]')
-          while IFS= read -r aname; do
-            [ -z "$aname" ] && continue
-            echo "  artifact: $aname"
-            gh run download "$RUN" --repo "$GITHUB_REPOSITORY" -n "$aname" -D "work/$aname"
-          done <<< "$ARTIFACTS"
+          for ARCH in arm64 x86_64; do
+            WORKFLOW="MacOS $ARCH."
+            RUN=$(gh run list --repo "$GITHUB_REPOSITORY" --limit 100 --json databaseId,name,headSha,conclusion \
+              --jq "[.[] | select(.name==\"$WORKFLOW\" and (.headSha|startswith(\"$SHA\")) and .conclusion==\"success\") | .databaseId][0] // \"\"")
+            if [ -z "$RUN" ] || [ "$RUN" = "null" ]; then
+              # Commits before the arm64/x86_64 split used one combined workflow.
+              WORKFLOW="MacOS."
+              RUN=$(gh run list --repo "$GITHUB_REPOSITORY" --limit 100 --json databaseId,name,headSha,conclusion \
+                --jq "[.[] | select(.name==\"$WORKFLOW\" and (.headSha|startswith(\"$SHA\")) and .conclusion==\"success\") | .databaseId][0] // \"\"")
+            fi
+            if [ -z "$RUN" ] || [ "$RUN" = "null" ]; then
+              echo "ERROR: no successful macOS run found for commit $SHA ($ARCH)"
+              exit 1
+            fi
+            echo "Downloading ekzegram-macos-$ARCH from '$WORKFLOW' run $RUN..."
+            gh run download "$RUN" --repo "$GITHUB_REPOSITORY" \
+              -n "ekzegram-macos-$ARCH" -D "work/ekzegram-macos-$ARCH"
+          done
           find work -maxdepth 3 | head -20
 
       - name: Build the DMG images.
