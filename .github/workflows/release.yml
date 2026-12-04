@@ -8,6 +8,9 @@ name: Make release.
 # - The tag must be "v<upstream>-ekzegram<N>" where <N> matches ForkBuildNumber
 #   in Telegram/SourceFiles/core/version.h at source_sha (bump it in the
 #   release commit); the Verify step below enforces this.
+# - The tag must already point at source_sha. If GITHUB_TOKEN cannot create it
+#   (e.g. the range to source_sha touches workflow files), pre-create the tag
+#   with a PAT that has contents: write and workflows: write.
 # - Three jobs: the Windows installer (Inno Setup) and the macOS DMG images
 #   are built on their native runners, then the packaging job collects
 #   everything into one release.
@@ -258,21 +261,32 @@ jobs:
           done
           echo "All release assets present."
 
-      - name: Create release tag at the built commit.
+      - name: Ensure release tag at the built commit.
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          # Note: the tag is created explicitly at the built commit instead of
-          # using 'gh release create --target'. Passing --target makes GitHub
-          # resolve the commit range for the release, and if that range touches
-          # workflow files it demands a 'workflows: write' permission which the
-          # GITHUB_TOKEN cannot be granted via workflow permissions.
-          if gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" \
-              -f ref="refs/tags/${{ inputs.tag }}" -f sha="${{ inputs.source_sha }}"; then
-            echo "Tag ${{ inputs.tag }} created at ${{ inputs.source_sha }}"
+          # Note: the tag must point at the built commit. The GITHUB_TOKEN
+          # cannot create a tag at an older commit when the range touches
+          # workflow files (it would need 'workflows: write'), so a failed
+          # creation must be fatal rather than silently tagging the latest dev.
+          TAG_REF="refs/tags/${{ inputs.tag }}"
+          SHA="${{ inputs.source_sha }}"
+          if EXISTING=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/$TAG_REF" --jq '.object.sha' 2>/dev/null); then
+            if [ "$EXISTING" != "$SHA" ]; then
+              echo "ERROR: tag ${{ inputs.tag }} exists at $EXISTING, expected $SHA"
+              echo "Move the tag to the built commit before running the release."
+              exit 1
+            fi
+            echo "Tag ${{ inputs.tag }} already exists at $SHA"
           else
-            echo "Tag ${{ inputs.tag }} already exists — continuing"
+            if ! gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" \
+                -f ref="$TAG_REF" -f sha="$SHA"; then
+              echo "ERROR: could not create tag ${{ inputs.tag }} at $SHA"
+              echo "Pre-create the tag with a token that has contents: write and workflows: write, then re-run."
+              exit 1
+            fi
+            echo "Tag ${{ inputs.tag }} created at $SHA"
           fi
 
       - name: Create release.
