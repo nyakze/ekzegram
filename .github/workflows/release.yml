@@ -319,9 +319,7 @@ jobs:
           cat > notes.md <<EOF
           ## ekzegram $VERSION
 
-          Unofficial fork of Telegram Desktop: a personal, branded build that
-          tracks upstream closely and adds a small set of fixes. Based on
-          Telegram Desktop ${{ inputs.upstream_version }}.
+          Unofficial fork of Telegram Desktop: a personal, branded build that tracks upstream closely and adds a small set of fixes. Based on Telegram Desktop ${{ inputs.upstream_version }}.
 
           ### Downloads
 
@@ -344,11 +342,7 @@ jobs:
 
           ---
 
-          Неофициальный форк Telegram Desktop: персональная брендированная
-          сборка с набором небольших исправлений. Linux, Windows и macOS —
-          Release-сборки. Бинарники не подписаны. macOS: как открыть
-          неподписанное приложение — [инструкция в README](https://github.com/nyakze/ekzegram#macos-unsigned-build).
-          Подробности: README.md.
+          Неофициальный форк Telegram Desktop: персональная брендированная сборка с набором небольших исправлений. Linux, Windows и macOS — Release-сборки. Бинарники не подписаны. macOS: как открыть неподписанное приложение — [инструкция в README](https://github.com/nyakze/ekzegram#macos-unsigned-build). Подробности: README.md.
           EOF
           if [ "${{ inputs.prerelease }}" = "true" ]; then
             PRE="--prerelease"
