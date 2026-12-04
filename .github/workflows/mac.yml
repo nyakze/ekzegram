@@ -108,12 +108,27 @@ jobs:
           # stage key inside prepare.py), so every run kept paying the full
           # dependency rebuild forever. prepare.py validates the restored
           # tree stage by stage anyway, so restoring the newest one is safe.
-          key: ${{ runner.OS }}-libs-${{ env.PREPARE_ARGS }}-${{ hashFiles(format('{0}/{1}', env.REPO_NAME, env.PREPARE_PATH)) }}-${{ github.run_id }}
-          restore-keys: ${{ runner.OS }}-libs-${{ env.PREPARE_ARGS }}-
+          # v2: the previous cache was saved after trimming Rust crate sources,
+          # which left cache_keys for stages that could no longer rebuild.
+          key: ${{ runner.OS }}-libs-v2-${{ env.PREPARE_ARGS }}-${{ hashFiles(format('{0}/{1}', env.REPO_NAME, env.PREPARE_PATH)) }}-${{ github.run_id }}
+          restore-keys: ${{ runner.OS }}-libs-v2-${{ env.PREPARE_ARGS }}-
 
       - name: Libraries.
         run: |
           touch "$RUNNER_TEMP/prepare-stamp"
+          # FORK: a trimmed cache can keep cache_keys for Rust crates whose
+          # Cargo.toml was deleted by "Free up some disk space". Invalidate
+          # those stages so prepare.py rebuilds them instead of skipping.
+          for crate in tlottie wallet-engine tinyasr tinylid; do
+            if [ ! -f "Libraries/$crate/Cargo.toml" ]; then
+              rm -f "Libraries/cache_keys/$crate"
+            fi
+          done
+          for crate in tmath tmarkdown; do
+            if [ ! -f "Libraries/$crate/ffi/Cargo.toml" ]; then
+              rm -f "Libraries/cache_keys/$crate"
+            fi
+          done
           ./$REPO_NAME/Telegram/build/prepare/mac.sh $PREPARE_ARGS
           # FORK: a rebuilt stage rewrites its cache_keys marker, a no-op run
           # touches nothing (restored mtimes predate the stamp). Save only a
@@ -128,7 +143,9 @@ jobs:
         # FORK: */out/src/* and */local/src/* are kept — they hold generated
         # sources required by the build (wallet_engine.cpp; the macOS script
         # installs under Libraries/local, the Windows one under tdesktop_rust/out).
-        run: find Libraries '(' '(' ! '(' -name '*.a' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/out/src/*' -o -path '*/local/src/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -perm +111 ')' -type f ')' -o -empty ')' -delete
+        # FORK: keep Rust crate sources; tdesktop_rust can rebuild and needs
+        # their Cargo.toml/src when a Rust dependency revision changes.
+        run: find Libraries '(' '(' ! '(' -name '*.a' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/out/src/*' -o -path '*/local/src/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/tlottie/*' -o -path '*/wallet-engine/*' -o -path '*/tinyasr/*' -o -path '*/tinylid/*' -o -path '*/tmath/*' -o -path '*/tmarkdown/*' -o -perm +111 ')' -type f ')' -o -empty ')' -delete
 
       # FORK: save the trimmed Libraries right here — the post step of
       # actions/cache skips saving when a later step fails, which threw away
