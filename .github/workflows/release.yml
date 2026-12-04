@@ -342,7 +342,7 @@ jobs:
 
           ---
 
-          Неофициальный форк Telegram Desktop: персональная брендированная сборка с набором небольших исправлений. Linux, Windows и macOS — Release-сборки. Бинарники не подписаны. macOS: как открыть неподписанное приложение — [инструкция в README](https://github.com/nyakze/ekzegram#macos-unsigned-build). Подробности: README.md.
+          Неофициальный форк Telegram Desktop: персональная брендированная сборка с набором небольших исправлений. Linux, Windows и macOS — Release-сборки. Бинарники не подписаны. macOS: как открыть неподписанное приложение — [инструкция в README](https://github.com/nyakze/ekzegram#macos-unsigned-build).
           EOF
           if [ "${{ inputs.prerelease }}" = "true" ]; then
             PRE="--prerelease"
