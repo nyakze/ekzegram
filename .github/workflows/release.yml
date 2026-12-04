@@ -289,9 +289,10 @@ jobs:
           # cannot create a tag at an older commit when the range touches
           # workflow files (it would need 'workflows: write'), so a failed
           # creation must be fatal rather than silently tagging the latest dev.
+          TAG_GET="tags/${{ inputs.tag }}"
           TAG_REF="refs/tags/${{ inputs.tag }}"
-          SHA="${{ inputs.source_sha }}"
-          if EXISTING=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/$TAG_REF" --jq '.object.sha' 2>/dev/null); then
+          SHA=$(gh api "repos/$GITHUB_REPOSITORY/commits/${{ inputs.source_sha }}" --jq '.sha')
+          if EXISTING=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/$TAG_GET" --jq '.object.sha' 2>/dev/null); then
             if [ "$EXISTING" != "$SHA" ]; then
               echo "ERROR: tag ${{ inputs.tag }} exists at $EXISTING, expected $SHA"
               echo "Move the tag to the built commit before running the release."
