@@ -278,7 +278,7 @@ void Folder::paintUserpic(
 	p.setPen(Qt::NoPen);
 	p.setBrush(overrideBg ? *overrideBg : st::historyPeerArchiveUserpicBg);
 	{
-		PainterHighQualityEnabler hq(p);
+		auto hq = PainterHighQualityEnabler(p);
 		if (Ui::SquareUserpics()) {
 			p.drawRect(x, y, size, size);
 		} else {
