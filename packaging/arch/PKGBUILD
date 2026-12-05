@@ -77,8 +77,10 @@ prepare() {
 }
 
 package() {
-  # The tarball extracts to a single 'ekzegram' binary.
+  # The binary starts the widget helper from TelegramHelpers beside itself.
   install -Dm755 "$srcdir/ekzegram" "$pkgdir/usr/bin/ekzegram"
+  install -Dm755 "$srcdir/TelegramHelpers/TelegramWidgetHelper" \
+    "$pkgdir/usr/bin/TelegramHelpers/TelegramWidgetHelper"
 
   install -Dm644 "$srcdir/ekzegram.desktop" "$pkgdir/usr/share/applications/ekzegram.desktop"
 
