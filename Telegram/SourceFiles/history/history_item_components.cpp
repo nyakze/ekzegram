@@ -59,7 +59,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/text/text_options.h"
 #include "ui/text/text_utilities.h"
 #include "ui/toast/toast.h"
-#include "ui/painter.h"
 #include "ui/power_saving.h"
 #include "ui/rect.h"
 #include "window/window_session_controller.h"
@@ -71,6 +70,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include <QtCore/QLocale>
 #include <QtGui/QGuiApplication>
+#include <QtGui/QPainter>
 
 namespace {
 
@@ -276,7 +276,7 @@ ClickHandlerPtr HiddenSenderInfo::ForwardClickHandler() {
 }
 
 bool HiddenSenderInfo::paintCustomUserpic(
-		Painter &p,
+		QPainter &p,
 		Ui::PeerUserpicView &view,
 		int x,
 		int y,
@@ -1124,7 +1124,7 @@ int ReplyKeyboard::naturalHeight() const {
 }
 
 void ReplyKeyboard::paint(
-		Painter &p,
+		QPainter &p,
 		const Ui::ChatStyle *st,
 		Ui::BubbleRounding rounding,
 		int outerWidth,
@@ -1334,7 +1334,7 @@ int ReplyKeyboard::Style::buttonHeight() const {
 }
 
 void ReplyKeyboard::Style::paintButton(
-		Painter &p,
+		QPainter &p,
 		const Ui::ChatStyle *st,
 		int outerWidth,
 		const ReplyKeyboard::Button &button,
