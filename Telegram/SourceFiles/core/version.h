@@ -30,7 +30,7 @@ constexpr auto AppVersion = 7005002;
 // Must match the suffix of the release tag "v<upstream>-ekzegram<N>"; the
 // Make release workflow verifies the tag against this value, and the fork
 // update checker compares it with newer releases on GitHub.
-constexpr auto ForkBuildNumber = 1;
+constexpr auto ForkBuildNumber = 2;
 constexpr auto AppVersionStr = "7.5.2";
 constexpr auto AppBetaVersion = false;
 constexpr auto AppAlphaVersion = TDESKTOP_ALPHA_VERSION;
