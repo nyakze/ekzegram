@@ -13,6 +13,8 @@
 
 name: arch-repo
 
+run-name: arch-repo ${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
+
 on:
   release:
     types: [published]
@@ -26,11 +28,20 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: arch-repo-publish
+  cancel-in-progress: false
+
 jobs:
   package:
     name: Build and publish pacman package
+    if: >-
+      github.event_name != 'release' ||
+      (github.event.release.prerelease == false &&
+       startsWith(github.event.release.tag_name, 'v'))
     runs-on: ubuntu-latest
     container: archlinux:base-devel
+    timeout-minutes: 30
     steps:
       - name: Install tools
         run: |
@@ -41,6 +52,8 @@ jobs:
 
       - name: Check out sources
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
 
       - name: Create unprivileged build user
         run: |
@@ -52,15 +65,32 @@ jobs:
           TAG: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
+          if ! [[ "$TAG" =~ ^v[0-9][0-9A-Za-z._-]*-ekzegram[0-9]+$ ]]; then
+            echo "ERROR: invalid release tag '$TAG'" >&2
+            exit 1
+          fi
           ver="${TAG#v}"
           ver="${ver//-/_}"
           echo "Building version ${ver} (tag ${TAG})"
           sed -i "s/^pkgver=.*/pkgver=${ver}/" packaging/arch/PKGBUILD
+
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+          if ! curl -sfIL "${base}/SHA256SUMS.txt" -o /dev/null; then
+            echo "ERROR: release ${TAG} has no SHA256SUMS.txt" >&2
+            exit 1
+          fi
           # Old releases shipped ekzegram-linux.tar.gz, newer ones .tar.xz.
-          if ! curl -sfIL "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/ekzegram-linux.tar.xz" -o /dev/null; then
+          if curl -sfIL "${base}/ekzegram-linux.tar.xz" -o /dev/null; then
+            ext=xz
+          elif curl -sfIL "${base}/ekzegram-linux.tar.gz" -o /dev/null; then
+            ext=gz
             echo "No .tar.xz asset for ${TAG}; falling back to .tar.gz"
             sed -i "s/^_ext=.*/_ext=gz/" packaging/arch/PKGBUILD
+          else
+            echo "ERROR: release ${TAG} has neither ekzegram-linux.tar.xz nor .tar.gz" >&2
+            exit 1
           fi
+          echo "Using ekzegram-linux.tar.${ext}"
 
       - name: Build package
         working-directory: packaging/arch
@@ -95,12 +125,21 @@ jobs:
               --notes "Static pacman repository for ekzegram-bin. Add to pacman.conf: [ekzegram] / SigLevel = Never / Server = https://github.com/${GITHUB_REPOSITORY}/releases/download/arch-repo — updated automatically by the arch-repo workflow on each release. Do not delete."
           fi
 
-          # Drop previous repo assets so only the latest is served.
-          gh release view arch-repo --json assets --jq '.assets[].name' \
-            | { grep -E '\.(pkg\.tar\.zst|db|db\.tar\.gz|files|files\.tar\.gz)$' || true; } \
-            | while read -r asset; do gh release delete-asset arch-repo "$asset" --yes; done
-
+          # Upload the package before the database. Until the new database is
+          # live, the old database keeps pointing at the old package; the old
+          # package is removed only after the new database has been uploaded.
+          gh release upload arch-repo --clobber "$workdir/${pkgfile}"
           gh release upload arch-repo --clobber \
-            "$workdir/${pkgfile}" \
             "$workdir/ekzegram.db" "$workdir/ekzegram.db.tar.gz" \
             "$workdir/ekzegram.files" "$workdir/ekzegram.files.tar.gz"
+
+          # Drop stale repo assets so only the latest package is served.
+          keep="${pkgfile} ekzegram.db ekzegram.db.tar.gz ekzegram.files ekzegram.files.tar.gz"
+          gh release view arch-repo --json assets --jq '.assets[].name' \
+            | { grep -E '\.(pkg\.tar\.zst|db|db\.tar\.gz|files|files\.tar\.gz)$' || true; } \
+            | while read -r asset; do
+                case " $keep " in
+                  *" $asset "*) ;;
+                  *) gh release delete-asset arch-repo "$asset" --yes ;;
+                esac
+              done

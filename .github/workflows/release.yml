@@ -14,6 +14,8 @@ name: Make release.
 # - Three jobs: the Windows installer (Inno Setup) and the macOS DMG images
 #   are built on their native runners, then the packaging job collects
 #   everything into one release.
+# - After a normal release, a separate job triggers the arch-repo workflow;
+#   pacman packaging failures do not affect the published release.
 
 on:
   workflow_dispatch:
@@ -360,3 +362,25 @@ jobs:
             --title "ekzegram $VERSION" \
             --notes-file notes.md \
             $PRE
+
+  trigger-arch-repo:
+    name: Trigger Arch repo update.
+    needs: [release]
+    # The pacman repository serves normal releases only.
+    if: ${{ inputs.prerelease == 'false' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch arch-repo workflow.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          gh workflow run arch-repo.yml \
+            --repo "$GITHUB_REPOSITORY" \
+            --ref dev \
+            -f tag="$TAG"
+          echo "Triggered arch-repo for $TAG"
