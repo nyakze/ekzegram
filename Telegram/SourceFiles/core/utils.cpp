@@ -510,3 +510,8 @@ QString rusKeyboardLayoutSwitch(const QString& from) {
 	QString ukr = switchKeyboardLayout(from, fastUkrKeyboardSwitch);
 	return rus == ukr ? rus : rus + ' ' + ukr;
 }
+
+QString switchKeyboardLayout(const QString& from) {
+	initializeKeyboardSwitch();
+	return switchKeyboardLayout(from, fastRusKeyboardSwitch);
+}

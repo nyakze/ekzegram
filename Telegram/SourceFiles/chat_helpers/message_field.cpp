@@ -7,8 +7,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "chat_helpers/message_field.h"
 
-#include "forkgram/link_replacements.h"
-#include "history/history_widget.h"
 #include "base/qt/qt_common_adapters.h"
 #include "base/event_filter.h"
 #include "base/qthelp_regex.h"
@@ -19,10 +17,12 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/core_settings.h"
 #include "core/shortcuts.h"
 #include "core/ui_integration.h"
+#include "core/utils.h"
 #include "data/stickers/data_custom_emoji.h"
 #include "data/data_document.h"
 #include "data/data_session.h"
 #include "data/data_user.h"
+#include "forkgram/link_replacements.h"
 #include "history/view/controls/compose_controls_common.h"
 #include "history/history.h" // History::session
 #include "history/history_item.h" // HistoryItem::originalText
@@ -65,9 +65,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include <QtCore/QMimeData>
 #include <QtCore/QStack>
-#include <QtGui/QGuiApplication>
-#include <QtGui/QTextBlock>
 #include <QtGui/QClipboard>
+#include <QtGui/QGuiApplication>
+#include <QtGui/QKeyEvent>
+#include <QtGui/QTextBlock>
 #include <QtWidgets/QApplication>
 
 namespace {
@@ -760,6 +761,40 @@ void InitSpellchecker(
 		field.get(),
 		Core::App().settings().spellcheckerEnabledValue(),
 		menuItem);
+
+	base::install_event_filter(
+		field.get(),
+		field->rawTextEdit(),
+		[=](not_null<QEvent*> e) {
+			const auto type = e->type();
+			if (type != QEvent::ShortcutOverride
+				&& type != QEvent::KeyPress) {
+				return base::EventFilterResult::Continue;
+			}
+			const auto event = static_cast<QKeyEvent*>(e.get());
+			const auto key = event->key();
+			// 'Ъ' and 'ъ' are what the ']' key reports on Cyrillic layouts.
+			const auto layoutSwitch = (key == Qt::Key_BracketRight)
+				|| (key == Qt::Key_BraceRight)
+				|| (key == 0x42A)
+				|| (key == 0x44A);
+			if (!layoutSwitch
+				|| !event->modifiers().testFlag(Qt::ControlModifier)) {
+				return base::EventFilterResult::Continue;
+			}
+			const auto &current = field->getTextWithTags();
+			auto text = switchKeyboardLayout(current.text);
+			if (text == current.text) {
+				return base::EventFilterResult::Continue;
+			}
+			if (type == QEvent::ShortcutOverride) {
+				event->accept();
+				return base::EventFilterResult::Cancel;
+			}
+			field->setTextWithTags({ std::move(text), current.tags });
+			event->accept();
+			return base::EventFilterResult::Cancel;
+		});
 }
 
 bool HasSendText(not_null<const Ui::InputField*> field) {

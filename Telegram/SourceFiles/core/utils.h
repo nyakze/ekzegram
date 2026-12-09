@@ -121,6 +121,7 @@ inline std::array<char, 32> hashMd5Hex(const void *data, int size) {
 
 QString translitRusEng(const QString &rus);
 QString rusKeyboardLayoutSwitch(const QString &from);
+[[nodiscard]] QString switchKeyboardLayout(const QString &from);
 
 inline int rowscount(int fullCount, int countPerRow) {
 	return (fullCount + countPerRow - 1) / countPerRow;
