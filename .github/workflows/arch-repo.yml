@@ -10,6 +10,9 @@
 # Consumers add the [ekzegram] repo to pacman.conf and then plain
 # `pacman -Syu` / `paru` updates ekzegram like any other package.
 # See packaging/arch/README.md.
+#
+# Normal releases trigger this workflow from release.yml. It can also be
+# run manually with a tag to backfill an old release.
 
 name: arch-repo
 

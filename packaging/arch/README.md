@@ -8,12 +8,15 @@ this fork's GitHub Releases. No compilation required.
 1. You publish a GitHub release (e.g. `v7.4.6-ekzegram1`) — the existing
    release workflow already uploads `ekzegram-linux.tar.xz` + `SHA256SUMS.txt`
    (older releases used `.tar.gz`; the workflow falls back automatically).
-2. The `arch-repo` workflow (`.github/workflows/arch-repo.yml`) triggers on
-   the release, builds `ekzegram-bin` in an Arch container, and publishes it
-   to the `arch-repo` release as static assets — a pacman repository at
+2. After a normal release, the release workflow triggers the `arch-repo`
+   workflow (`.github/workflows/arch-repo.yml`), which builds
+   `ekzegram-bin` in an Arch container and publishes it to the `arch-repo`
+   release as static assets — a pacman repository at
    `https://github.com/nyakze/ekzegram/releases/download/arch-repo`.
    (Release assets allow up to 2 GB per file; git blocks files over 100 MB,
-   which rules out hosting the package in a branch.)
+   which rules out hosting the package in a branch.) Pre-releases are not
+   published automatically; backfill a tag with a manual `arch-repo` run if
+   needed.
 3. On your machine, `pacman -Syu` (or `paru`) picks up the new version like
    any other package.
 
