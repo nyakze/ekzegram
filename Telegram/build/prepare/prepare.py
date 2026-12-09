@@ -1993,7 +1993,7 @@ version: 5
 """)
 
 stage('wallet-engine', """
-version: 4
+version: 5
 depends:patches/wallet-engine.patch
 win:
     SET "GIT_LFS_SKIP_SMUDGE=1"
