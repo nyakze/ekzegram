@@ -7961,6 +7961,17 @@ void OverlayWidget::handleKeyPress(not_null<QKeyEvent*> e) {
 		} else if (key == Qt::Key_Minus || key == Qt::Key_Underscore) {
 			zoomOut();
 		}
+	} else if (key == Qt::Key_Plus
+		|| key == Qt::Key_Equal
+		|| key == ']'
+		|| key == Qt::Key_Up) {
+		zoomIn();
+	} else if (key == Qt::Key_Minus
+		|| key == Qt::Key_Underscore
+		|| key == Qt::Key_Down) {
+		zoomOut();
+	} else if (key == Qt::Key_Asterisk || key == Qt::Key_0) {
+		zoomReset();
 	} else if (_stories) {
 		_stories->tryProcessKeyInput(e);
 	}

@@ -40,6 +40,8 @@ of the app looks and behaves like the official client.
 * **Quality-of-life tweaks** — auto-copy login codes, passcode that submits itself when
   complete, last-seen time in the chat list, "Mute all", "Go to first message",
   emoji-search languages, up to 30 accounts.
+* **Forkgram hotkeys** — Ctrl+] fixes a draft typed in the wrong keyboard layout, and
+  `]`/Up/`+`, `_`/Down/`-`, `0`/`*` zoom and reset the media viewer.
 * **Downgrade safety** — if a `tdata` written by a newer version is opened by an older
   one, it is moved intact to `tdata_backup` instead of being corrupted.
 
