@@ -261,11 +261,12 @@ jobs:
 
       - name: Free up some disk space.
         shell: bash
-        # FORK: */out/src/* and */src/wallet_engine/* are kept — they hold the
-        # generated sources required by the build (e.g. the Rust wallet_engine
-        # bindings); trimming everything else is what keeps the tree under the
-        # runner's disk limit.
-        run: find $LibrariesPath '(' '(' ! '(' -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/out/src/*' -o -path '*/src/wallet_engine/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' ')' -type f ')' -o -empty ')' -delete
+        # FORK: */out/src/* is kept — it holds the generated sources required
+        # by the build (e.g. the Rust wallet_engine bindings). The Rust crate
+        # sources are kept because tdesktop_rust needs their Cargo.toml and
+        # src when a Rust dependency revision changes. Trimming everything
+        # else is what keeps the tree under the runner's disk limit.
+        run: find $LibrariesPath '(' '(' ! '(' -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/out/src/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' -o -path '*/tlottie/*' -o -path '*/wallet-engine/*' -o -path '*/tinyasr/*' -o -path '*/tinylid/*' -o -path '*/tmath/*' -o -path '*/tmarkdown/*' ')' -type f ')' -o -empty ')' -delete
 
       # FORK: save the trimmed caches right here — the post steps of
       # actions/cache skip saving when a later step fails, which threw away
