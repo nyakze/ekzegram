@@ -154,7 +154,8 @@ namespace {
 [[nodiscard]] QString CurrentVersionText(
 		bool withCommit,
 		bool withArchitecture) {
-	auto result = QString::fromLatin1(AppVersionStr);
+	auto result = QString::fromLatin1(AppVersionStr)
+		+ u"-%1"_q.arg(ForkBuildNumber);
 	if (Core::BuildIsCanary) {
 		result += Core::CanaryVersionSuffix();
 	} else if (cAlphaVersion()) {
