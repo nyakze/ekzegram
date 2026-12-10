@@ -786,14 +786,14 @@ void InitSpellchecker(
 				|| !event->modifiers().testFlag(Qt::ControlModifier)) {
 				return base::EventFilterResult::Continue;
 			}
+			if (type == QEvent::ShortcutOverride) {
+				event->accept();
+				return base::EventFilterResult::Cancel;
+			}
 			const auto &current = field->getTextWithTags();
 			auto text = switchKeyboardLayout(current.text);
 			if (text == current.text) {
 				return base::EventFilterResult::Continue;
-			}
-			if (type == QEvent::ShortcutOverride) {
-				event->accept();
-				return base::EventFilterResult::Cancel;
 			}
 			field->setTextWithTags({ std::move(text), current.tags });
 			event->accept();
