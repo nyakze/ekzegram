@@ -762,6 +762,10 @@ void InitSpellchecker(
 		Core::App().settings().spellcheckerEnabledValue(),
 		menuItem);
 
+	field->rawTextEdit()->setProperty(
+		Shortcuts::kAllowShortcutOverrideProperty,
+		true);
+
 	base::install_event_filter(
 		field.get(),
 		field->rawTextEdit(),

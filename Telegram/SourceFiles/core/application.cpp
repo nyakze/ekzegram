@@ -821,7 +821,8 @@ bool Application::eventFilter(QObject *object, QEvent *e) {
 		Shortcuts::HandlePossibleChatSwitch(static_cast<QKeyEvent*>(e));
 
 		// Handle all the shortcut management manually.
-		return true;
+		return !object->property(
+			Shortcuts::kAllowShortcutOverrideProperty).toBool();
 	} break;
 
 	case QEvent::Shortcut: {

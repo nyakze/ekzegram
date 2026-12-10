@@ -14,6 +14,9 @@ class QKeySequence;
 
 namespace Shortcuts {
 
+inline constexpr auto kAllowShortcutOverrideProperty
+	= "ekzegram_allow_shortcut_override";
+
 enum class Command {
 	Close,
 	Lock,
