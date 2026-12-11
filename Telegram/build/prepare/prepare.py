@@ -1674,7 +1674,10 @@ mac:
     if [ -d "../patches/qt6_highsierra" ]; then
         find "$PWD/../patches/qt6_highsierra" -maxdepth 1 -name "*.patch" -print0 | sort -z | xargs -0 git -C qtbase apply -v
     fi
-    find $PWD/../patches/qtbase_$QT -type f -print0 | sort -z | xargs -0 git -C qtbase apply -v
+    # Windows-only patch rebased on the Windows 7 Qt tree, not on this one.
+    find $PWD/../patches/qtbase_$QT -type f \
+        ! -name '0005-fix-race-in-windows-timers.patch' -print0 \
+        | sort -z | xargs -0 git -C qtbase apply -v
     find $PWD/../patches/qtsvg_$QT -type f -print0 | sort -z | xargs -0 git -C qtsvg apply -v
     sed -i.bak 's/tqtc-//' {qtimageformats,qtsvg}/dependencies.yaml
 
