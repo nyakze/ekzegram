@@ -32,6 +32,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/proxy_rotation_manager.h"
 #include "core/ui_integration.h"
 #include "core/version.h"
+#include "ui/chat/chat_style_radius.h"
 #include "ui/toast/toast.h"
 #include "ui/text/text_entity.h"
 #include "ui/userpic_view.h"
@@ -325,7 +326,12 @@ void Application::run() {
 	startLocalStorage();
 
 	// FORK (ekzegram): userpics shape is read once, after settings load.
-	Ui::SetSquareUserpics(settings().fork().squareUserpics());
+	const auto squareUserpics = settings().fork().squareUserpics();
+	Ui::SetSquareUserpics(squareUserpics);
+	if (squareUserpics) {
+		base::options::lookup<bool>(
+			Ui::kOptionUseSmallMsgBubbleRadius).set(true);
+	}
 
 	style::SetCustomFont(settings().customFontFamily());
 	style::internal::StartFonts();

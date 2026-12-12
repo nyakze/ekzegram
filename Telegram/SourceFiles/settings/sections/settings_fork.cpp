@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "settings/sections/settings_fork.h"
 
 #include "settings/settings_common_session.h"
+#include "base/options.h"
 #include "chat_helpers/emoji_keywords.h"
 #include "core/application.h"
 #include "core/core_settings.h"
@@ -22,6 +23,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "spellcheck/spellcheck_types.h"
 #include "ui/boxes/choose_language_box.h"
 #include "ui/boxes/confirm_box.h"
+#include "ui/chat/chat_style_radius.h"
 #include "ui/ui_utility.h"
 #include "ui/widgets/buttons.h"
 #include "ui/wrap/vertical_layout.h"
@@ -132,7 +134,16 @@ void BuildAppearanceSection(
 		.id = u"ekzegram/square_avatars"_q,
 		.title = tr::lng_settings_square_avatars(),
 		.st = &st::settingsButtonNoIcon,
-		.keywords = { u"square"_q, u"avatars"_q, u"userpic"_q, u"circle"_q },
+		.keywords = {
+			u"square"_q,
+			u"avatars"_q,
+			u"userpic"_q,
+			u"circle"_q,
+			u"messages"_q,
+			u"bubbles"_q,
+			u"corners"_q,
+			u"radius"_q,
+		},
 	});
 	if (square) {
 		const auto state = square->lifetime().make_state<rpl::variable<bool>>(
@@ -143,23 +154,13 @@ void BuildAppearanceSection(
 				return;
 			}
 			*state = enabled;
-			if (!controller) {
-				return;
+			Core::App().settings().fork().setSquareUserpics(enabled);
+			base::options::lookup<bool>(
+				Ui::kOptionUseSmallMsgBubbleRadius).set(enabled);
+			Core::App().saveSettingsDelayed();
+			if (controller) {
+				OfferRestart(controller);
 			}
-			controller->show(
-				Ui::MakeConfirmBox({
-					.text = tr::lng_settings_need_restart(),
-					.confirmed = [=] {
-						Core::App().settings().fork().setSquareUserpics(
-							enabled);
-						Core::App().saveSettingsDelayed();
-						Core::Restart();
-					},
-					.cancelled = [=] { *state = !enabled; },
-					.confirmText = tr::lng_settings_restart_now(),
-					.cancelText = tr::lng_settings_restart_later(),
-				}),
-				Ui::LayerOption::KeepOther);
 		}, square->lifetime());
 	}
 

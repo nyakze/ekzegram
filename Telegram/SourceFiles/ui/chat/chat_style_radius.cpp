@@ -9,6 +9,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "base/options.h"
 #include "ui/chat/message_bubble.h"
+#include "ui/userpic_view.h"
 
 #include "styles/style_chat.h"
 
@@ -22,6 +23,11 @@ base::options::toggle UseSmallMsgBubbleRadius({
 	.restartRequired = true,
 });
 
+[[nodiscard]] bool UseSmallBubbleRadius() {
+	// FORK (ekzegram): square avatars also square message bubbles.
+	return UseSmallMsgBubbleRadius.value() || SquareUserpics();
+}
+
 } // namespace
 
 const char kOptionUseSmallMsgBubbleRadius[] = "use-small-msg-bubble-radius";
@@ -32,7 +38,7 @@ int BubbleRadiusSmall() {
 
 int BubbleRadiusLarge() {
 	static const auto result = [] {
-		if (UseSmallMsgBubbleRadius.value()) {
+		if (UseSmallBubbleRadius()) {
 			return st::bubbleRadiusSmall;
 		} else {
 			return st::bubbleRadiusLarge;
@@ -57,7 +63,7 @@ int MsgFileThumbRadiusSmall() {
 
 int MsgFileThumbRadiusLarge() {
 	static const auto result = [] {
-		if (UseSmallMsgBubbleRadius.value()) {
+		if (UseSmallBubbleRadius()) {
 			return st::msgFileThumbRadiusSmall;
 		} else {
 			return st::msgFileThumbRadiusLarge;
