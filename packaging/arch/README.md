@@ -49,9 +49,14 @@ cd packaging/arch
 makepkg -si
 ```
 
-Bump `pkgver` first if you want a newer release (tag `vX-Y` maps to
-`pkgver=X_Y`). Checksums for the release artifacts are verified against the
-release's `SHA256SUMS.txt` in `prepare()`, so no checksum bumps are needed.
+Bump `pkgver` first if you want a newer release (tag
+`v<upstream>-ekzegram<N>` maps to `pkgver=<upstream>_<N>`). Checksums for the
+release artifacts are verified against the release's `SHA256SUMS.txt` in
+`prepare()`, so no checksum bumps are needed.
+
+`pacman -Q ekzegram-bin` shows the package version as `<upstream>_<N>-1` (the
+trailing `-1` is the package release); the About box shows the same build as
+`<upstream>-<N>`.
 
 ## Installed layout
 
