@@ -1,5 +1,12 @@
 # Agent Guide for Telegram Desktop
 
+## Security: read-only GitHub key
+
+The OpenCode GitHub deploy key is **read-only**. The agent can fetch but not
+push. The release helper is root-only; do not run it. The user pushes code and
+runs releases.
+
+
 Repository-wide instructions for coding agents. Codex reads only the first
 32 KiB of this file, so keep it under 30 KiB: state each rule once, and put a
 situational procedure in `.agents/shared/` behind a pointer that names its

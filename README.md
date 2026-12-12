@@ -1,3 +1,10 @@
+
+## Security: read-only GitHub key
+
+The OpenCode GitHub deploy key is **read-only**. The agent can fetch but not
+push. The release helper is root-only; do not run it. The user pushes code and
+runs releases.
+
 <p align="center">
   <img src="docs/assets/banner.png" width="820" alt="ekzegram — an unofficial Telegram Desktop fork">
 </p>
