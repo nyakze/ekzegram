@@ -74,9 +74,10 @@ jobs:
           fi
           upstream="${BASH_REMATCH[1]}"
           fork="${BASH_REMATCH[2]}"
-          ver="${upstream//-/_}_${fork}"
-          echo "Building version ${ver} (tag ${TAG})"
+          ver="${upstream//-/_}"
+          echo "Building version ${ver}-${fork} (tag ${TAG})"
           sed -i "s/^pkgver=.*/pkgver=${ver}/" packaging/arch/PKGBUILD
+          sed -i "s/^pkgrel=.*/pkgrel=${fork}/" packaging/arch/PKGBUILD
 
           base="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
           if ! curl -sfIL "${base}/SHA256SUMS.txt" -o /dev/null; then
