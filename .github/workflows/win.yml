@@ -148,8 +148,10 @@ jobs:
 
           # FORK: compiler cache for the application build (same version as
           # the Linux leg uses).
-          curl -sSL https://github.com/ccache/ccache/releases/download/v4.13.6/ccache-4.13.6-windows-x86_64.zip -o "$RUNNER_TEMP/ccache.zip"
-          unzip -q "$RUNNER_TEMP/ccache.zip" -d "$RUNNER_TEMP/ccache-dist"
+          curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors https://github.com/ccache/ccache/releases/download/v4.13.6/ccache-4.13.6-windows-x86_64.zip -o "$RUNNER_TEMP/ccache.zip"
+          mkdir -p "$RUNNER_TEMP/ccache-dist"
+          # Git Bash has no unzip on every runner image; bsdtar always reads zip.
+          /c/Windows/System32/tar.exe -xf "$RUNNER_TEMP/ccache.zip" -C "$RUNNER_TEMP/ccache-dist"
           echo "$RUNNER_TEMP/ccache-dist/ccache-4.13.6-windows-x86_64" >> $GITHUB_PATH
           echo "CCACHE_DIR=$RUNNER_TEMP/.ccache" >> $GITHUB_ENV
 
@@ -380,6 +382,7 @@ jobs:
         shell: bash
         run: |
           OUT="$(cygpath -u "$TBUILD")/$REPO_NAME/out"
+          test -d "$OUT" || { echo "no build tree at $OUT; configure never ran"; exit 0; }
           OUT_WIN="$TBUILD/$REPO_NAME/out"
           OBJ=$(cd "$OUT" && ninja -t targets all | grep 'heif.cpp.obj' | head -1 | cut -d: -f1)
           DIR="$OUT/$(dirname "$OBJ")"
