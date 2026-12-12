@@ -317,7 +317,18 @@ jobs:
         run: |
           set -euo pipefail
           TAG="${{ inputs.tag }}"
-          VERSION="${TAG#v}"
+          if [[ "$TAG" =~ ^v(.+)-ekzegram([0-9]+)$ ]]; then
+            BASE_VERSION="${BASH_REMATCH[1]}"
+            FORK_BUILD="${BASH_REMATCH[2]}"
+          else
+            echo "ERROR: invalid release tag: $TAG" >&2
+            exit 1
+          fi
+          if [ "$FORK_BUILD" = "1" ]; then
+            VERSION="$BASE_VERSION"
+          else
+            VERSION="$BASE_VERSION-$FORK_BUILD"
+          fi
           cat > notes.md <<EOF
           ## ekzegram $VERSION
 
