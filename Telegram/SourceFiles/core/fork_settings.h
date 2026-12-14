@@ -23,6 +23,12 @@ namespace Core {
 
 class Settings;
 
+enum class RoundVideoSize : uchar {
+	Default,
+	Medium,
+	Large,
+};
+
 class ForkSettings final {
 public:
 	explicit ForkSettings(Settings *owner);
@@ -105,6 +111,13 @@ public:
 	}
 	void setCustomStickerSize(int value) {
 		assign(_customStickerSize, value, kCustomStickerSize);
+	}
+
+	[[nodiscard]] RoundVideoSize roundVideoSize() const {
+		return _roundVideoSize;
+	}
+	void setRoundVideoSize(RoundVideoSize value) {
+		assign(_roundVideoSize, value, kRoundVideoSize);
 	}
 
 	[[nodiscard]] bool useBlackTrayIcon() const {
@@ -219,6 +232,7 @@ private:
 	static constexpr auto kSearchSelected = "fork.searchSelected";
 	static constexpr auto kSearchEngineUrl = "fork.searchEngineUrl";
 	static constexpr auto kCustomStickerSize = "fork.customStickerSize";
+	static constexpr auto kRoundVideoSize = "fork.roundVideoSize";
 	static constexpr auto kUseBlackTrayIcon = "fork.useBlackTrayIcon";
 	static constexpr auto kUseOriginalTrayIcon = "fork.useOriginalTrayIcon";
 	static constexpr auto kEmojiPopupOnClick = "fork.emojiPopupOnClick";
@@ -234,7 +248,7 @@ private:
 	static constexpr auto kEmojiSearchLanguages = "fork.emojiSearchLanguages";
 	static constexpr auto kForwardedDateTitle = "fork.forwardedDateTitle";
 
-	static constexpr auto kAllKeys = std::array<std::string_view, 25>{
+	static constexpr auto kAllKeys = std::array<std::string_view, 26>{
 		kSquareUserpics,
 		kAudioFade,
 		kAutoSubmitPasscode,
@@ -246,6 +260,7 @@ private:
 		kSearchSelected,
 		kSearchEngineUrl,
 		kCustomStickerSize,
+		kRoundVideoSize,
 		kUseBlackTrayIcon,
 		kUseOriginalTrayIcon,
 		kEmojiPopupOnClick,
@@ -264,6 +279,7 @@ private:
 
 	void assign(bool &field, bool value, std::string_view key);
 	void assign(int &field, int value, std::string_view key);
+	void assign(RoundVideoSize &field, RoundVideoSize value, std::string_view key);
 	void assign(QString &field, const QString &value, std::string_view key);
 
 	Settings *_owner = nullptr;
@@ -279,6 +295,7 @@ private:
 	bool _searchSelected = false;
 	QString _searchEngineUrl = u"https://duckduckgo.com/?q=%q"_q;
 	int _customStickerSize = 256;
+	RoundVideoSize _roundVideoSize = RoundVideoSize::Default;
 	bool _useBlackTrayIcon = false;
 	bool _useOriginalTrayIcon = false;
 	bool _emojiPopupOnClick = false;

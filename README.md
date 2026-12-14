@@ -37,6 +37,8 @@ of the app looks and behaves like the official client.
   selected text, remember/replace/swap media.
 * **Draft stash** — Ctrl+S stashes the current draft (text, replies, pending files) and
   restores it later.
+* **Video message size** — three sizes for round video messages in chats, from the
+  default to large.
 * **Quality-of-life tweaks** — auto-copy login codes, passcode that submits itself when
   complete, last-seen time in the chat list, "Mute all", "Go to first message",
   emoji-search languages, up to 30 accounts.

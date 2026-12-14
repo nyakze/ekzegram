@@ -1048,6 +1048,7 @@ private:
 	int _itemsTop = 0;
 	int _itemsWidth = 0;
 	int _itemsHeight = 0;
+	int _roundVideoSize = 0;
 	int _itemAverageHeight = 0;
 	base::flat_set<not_null<Element*>> _itemRevealPending;
 	base::flat_map<

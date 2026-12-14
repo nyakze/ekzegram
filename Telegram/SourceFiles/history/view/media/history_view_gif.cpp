@@ -341,6 +341,14 @@ QSize Gif::countThumbSize(int &inOutWidthMax) const {
 		} else if (_data->isVideoFile()) {
 			return st::maxMediaSize;
 		} else if (_data->isVideoMessage()) {
+			switch (Core::App().settings().fork().roundVideoSize()) {
+			case Core::RoundVideoSize::Medium:
+				return st::maxVideoMessageSizeMedium;
+			case Core::RoundVideoSize::Large:
+				return st::maxVideoMessageSizeLarge;
+			case Core::RoundVideoSize::Default:
+				break;
+			}
 			return st::maxVideoMessageSize;
 		}
 		return st::maxGifSize;

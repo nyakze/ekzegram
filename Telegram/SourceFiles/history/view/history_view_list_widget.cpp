@@ -624,6 +624,23 @@ ListWidget::ListWidget(
 	setAttribute(Qt::WA_AcceptTouchEvents);
 	setMouseTracking(true);
 	setAccessibleName(tr::lng_sr_message_list(tr::now));
+	_roundVideoSize = int(Core::App().settings().fork().roundVideoSize());
+	Core::App().settings().fork().changes(
+	) | rpl::on_next([=] {
+		const auto size = int(Core::App().settings().fork().roundVideoSize());
+		if (_roundVideoSize == size) {
+			return;
+		}
+		_roundVideoSize = size;
+		for (const auto &view : _items) {
+			const auto media = view->media();
+			const auto document = media ? media->getDocument() : nullptr;
+			if (document && document->isVideoMessage()) {
+				view->setPendingResize();
+			}
+		}
+		updateSize();
+	}, lifetime());
 	if (const auto scroll = _delegate->listScrollArea()) {
 		scroll->lockWheelDirection();
 		const auto crossAxis = [=](QPoint delta, Qt::ScrollPhase phase) {

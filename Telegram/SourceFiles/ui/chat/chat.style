@@ -171,6 +171,8 @@ maxStickerSize: 224px;
 maxAnimatedEmojiSize: 112px;
 maxGifSize: 320px;
 maxVideoMessageSize: 240px;
+maxVideoMessageSizeMedium: 320px;
+maxVideoMessageSizeLarge: 400px;
 maxSignatureSize: 144px;
 maxWallPaperWidth: 160px;
 maxWallPaperHeight: 240px;

@@ -31,6 +31,11 @@ void ForkSettings::reload() {
 			kSearchEngineUrl,
 			u"https://duckduckgo.com/?q=%q"_q.toUtf8()));
 	_customStickerSize = _owner->readPref<int>(kCustomStickerSize, 256);
+	const auto roundVideoSize = _owner->readPref<int>(kRoundVideoSize, 0);
+	_roundVideoSize = (roundVideoSize == int(RoundVideoSize::Medium)
+		|| roundVideoSize == int(RoundVideoSize::Large))
+		? RoundVideoSize(roundVideoSize)
+		: RoundVideoSize::Default;
 	_useBlackTrayIcon = _owner->readPref<bool>(kUseBlackTrayIcon, false);
 	_useOriginalTrayIcon = _owner->readPref<bool>(kUseOriginalTrayIcon, false);
 	_emojiPopupOnClick = _owner->readPref<bool>(kEmojiPopupOnClick, false);
@@ -79,6 +84,18 @@ void ForkSettings::assign(int &field, int value, std::string_view key) {
 	}
 	field = value;
 	_owner->writePref<int>(key, value);
+	_changes.fire({});
+}
+
+void ForkSettings::assign(
+		RoundVideoSize &field,
+		RoundVideoSize value,
+		std::string_view key) {
+	if (field == value) {
+		return;
+	}
+	field = value;
+	_owner->writePref<int>(key, int(value));
 	_changes.fire({});
 }
 

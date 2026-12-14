@@ -26,10 +26,15 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/chat/chat_style_radius.h"
 #include "ui/ui_utility.h"
 #include "ui/widgets/buttons.h"
+#include "ui/widgets/continuous_sliders.h"
+#include "ui/widgets/labels.h"
 #include "ui/wrap/vertical_layout.h"
 #include "styles/style_layers.h"
 #include "styles/style_menu_icons.h"
 #include "styles/style_settings.h"
+
+#include <algorithm>
+#include <array>
 
 namespace Settings {
 using namespace Builder;
@@ -120,6 +125,78 @@ void BuildPasscodeSection(SectionBuilder &builder) {
 	builder.addDividerText(tr::lng_settings_auto_submit_passcode_about());
 }
 
+[[nodiscard]] QString RoundVideoSizeLabel(Core::RoundVideoSize size) {
+	switch (size) {
+	case Core::RoundVideoSize::Medium:
+		return tr::lng_settings_round_video_size_medium(tr::now);
+	case Core::RoundVideoSize::Large:
+		return tr::lng_settings_round_video_size_large(tr::now);
+	case Core::RoundVideoSize::Default:
+		break;
+	}
+	return tr::lng_settings_round_video_size_small(tr::now);
+}
+
+[[nodiscard]] int RoundVideoSizeLabelWidth() {
+	auto result = 0;
+	const auto font = st::settingsScaleLabel.style.font;
+	for (const auto size : {
+			Core::RoundVideoSize::Default,
+			Core::RoundVideoSize::Medium,
+			Core::RoundVideoSize::Large }) {
+		result = std::max(result, font->width(RoundVideoSizeLabel(size)));
+	}
+	return result;
+}
+
+void AddRoundVideoSizeControl(SectionBuilder &builder) {
+	const auto values = std::array{ 0, 1, 2 };
+	builder.addSkip();
+	builder.addSubsectionTitle({
+		.id = u"ekzegram/round_video_size"_q,
+		.title = tr::lng_settings_round_video_size(),
+		.keywords = {
+			u"round"_q,
+			u"video"_q,
+			u"message"_q,
+			u"size"_q,
+			u"circle"_q,
+		},
+	});
+	builder.addControl({
+		.factory = [=](not_null<Ui::VerticalLayout*> container) {
+			auto sliderWithLabel = MakeSliderWithLabel(
+				container,
+				st::settingsScale,
+				st::settingsScaleLabel,
+				st::normalFont->spacew * 2,
+				RoundVideoSizeLabelWidth(),
+				true);
+			const auto slider = sliderWithLabel.slider;
+			const auto label = sliderWithLabel.label;
+			const auto current = Core::App().settings().fork().roundVideoSize();
+			label->setText(RoundVideoSizeLabel(current));
+			slider->setPseudoDiscrete(
+				int(values.size()),
+				[=](int index) { return values[index]; },
+				int(current),
+				[=](int value) {
+					label->setText(RoundVideoSizeLabel(
+						Core::RoundVideoSize(value)));
+				},
+				[=](int value) {
+					Core::App().settings().fork().setRoundVideoSize(
+						Core::RoundVideoSize(value));
+					Core::App().saveSettingsDelayed();
+				});
+			return std::move(sliderWithLabel.widget);
+		},
+		.title = tr::lng_settings_round_video_size(),
+		.margin = st::settingsBigScalePadding,
+	});
+	builder.addDividerText(tr::lng_settings_round_video_size_about());
+}
+
 void BuildAppearanceSection(
 		SectionBuilder &builder,
 		Window::SessionController *controller) {
@@ -203,6 +280,8 @@ void BuildAppearanceSection(
 				Ui::LayerOption::KeepOther);
 		}, fwdDate->lifetime());
 	}
+
+	AddRoundVideoSizeControl(builder);
 }
 
 void BuildBehaviorSection(SectionBuilder &builder) {
