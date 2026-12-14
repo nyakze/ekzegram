@@ -10,6 +10,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "api/api_peer_search.h"
 #include "api/api_single_message_search.h"
 #include "base/timer.h"
+#include "core/fork_update_checker.h"
 #include "dialogs/dialogs_key.h"
 #include "mtproto/sender.h"
 #include "ui/controls/swipe_handler_data.h"
@@ -393,7 +394,7 @@ private:
 	std::unique_ptr<Suggestions> _suggestions;
 	std::vector<std::unique_ptr<Suggestions>> _hidingSuggestions;
 	object_ptr<BottomButton> _updateTelegram = { nullptr };
-	QString _forkUpdateUrl;
+	Core::ForkUpdate::Info _forkUpdate;
 	object_ptr<BottomButton> _loadMoreChats = { nullptr };
 	std::unique_ptr<Ui::DownloadBar> _downloadBar;
 	std::unique_ptr<Window::ConnectionState> _connecting;

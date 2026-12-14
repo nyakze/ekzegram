@@ -19,6 +19,8 @@ namespace ForkUpdate {
 struct Info {
 	QString tag;
 	QString url;
+	QString assetName;
+	QString downloadUrl; // empty when the release has no matching asset
 	bool manual = false;
 };
 

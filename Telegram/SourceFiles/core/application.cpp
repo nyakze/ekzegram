@@ -159,6 +159,22 @@ base::options::toggle OptionSkipUrlSchemeRegister({
 	.description = "Don't re-register tg:// URL scheme on autoupdate.",
 });
 
+[[nodiscard]] TextWithEntities ForkUpdateDescription(
+		const Core::ForkUpdate::Info &info) {
+	return info.assetName.isEmpty()
+		? tr::lng_update_available_link(
+			tr::now,
+			lt_tag, info.tag,
+			lt_link, tr::link(tr::lng_update_changelog(tr::now), info.url),
+			tr::marked)
+		: tr::lng_update_available_file(
+			tr::now,
+			lt_tag, info.tag,
+			lt_file, info.assetName,
+			lt_link, tr::link(tr::lng_update_changelog(tr::now), info.url),
+			tr::marked);
+}
+
 } // namespace
 
 Application *Application::Instance = nullptr;
@@ -426,12 +442,16 @@ void Application::run() {
 			return;
 		}
 		if (const auto window = activeWindow()) {
+			const auto url = info.downloadUrl.isEmpty()
+				? info.url
+				: info.downloadUrl;
 			window->show(Ui::MakeConfirmBox({
-				.text = tr::lng_update_available(tr::now, lt_tag, info.tag),
-				.confirmed = [=] {
-					QDesktopServices::openUrl(QUrl(info.url));
+				.text = ForkUpdateDescription(info),
+				.confirmed = [=](Fn<void()> close) {
+					QDesktopServices::openUrl(QUrl(url));
+					close();
 				},
-				.confirmText = tr::lng_update_open_release(),
+				.confirmText = tr::lng_update_download(),
 				.cancelText = tr::lng_close(),
 			}));
 		}

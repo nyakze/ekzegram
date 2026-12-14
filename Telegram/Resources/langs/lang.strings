@@ -9757,7 +9757,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_settings_emoji_search_languages_clear" = "Clear downloaded emoji languages";
 "lng_settings_emoji_search_languages_cleared" = "Emoji language cache cleared.";
 "lng_update_available" = "ekzegram {tag} is available.";
-"lng_update_open_release" = "Open the release page";
+"lng_update_available_file" = "ekzegram {tag} is available.\n\n{file}\n\n{link}";
+"lng_update_available_link" = "ekzegram {tag} is available.\n\n{link}";
+"lng_update_changelog" = "What's new";
+"lng_update_download" = "Download update";
 "lng_update_up_to_date" = "ekzegram is up to date.";
 "lng_update_check_failed" = "Could not check for updates. Try again later.";
 

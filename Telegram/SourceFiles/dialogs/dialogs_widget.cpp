@@ -70,6 +70,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "storage/storage_account.h"
 #include "storage/storage_domain.h"
 #include "storage/storage_media_prepare.h"
+#include "ui/boxes/confirm_box.h"
 #include "ui/chat/group_call_bar.h"
 #include "ui/chat/more_chats_bar.h"
 #include "ui/chat/requests_bar.h"
@@ -91,6 +92,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/painter.h"
 #include "ui/rect.h"
 #include "ui/screen_reader_mode.h"
+#include "ui/text/text_entity.h"
 #include "ui/ui_utility.h"
 #include "lang/lang_keys.h"
 #include "mainwindow.h"
@@ -135,6 +137,22 @@ namespace {
 constexpr auto kSearchPerPage = 50;
 constexpr auto kStoriesExpandDuration = crl::time(200);
 constexpr auto kSearchRequestDelay = crl::time(900);
+
+[[nodiscard]] TextWithEntities ForkUpdateDescription(
+		const Core::ForkUpdate::Info &info) {
+	return info.assetName.isEmpty()
+		? tr::lng_update_available_link(
+			tr::now,
+			lt_tag, info.tag,
+			lt_link, tr::link(tr::lng_update_changelog(tr::now), info.url),
+			tr::marked)
+		: tr::lng_update_available_file(
+			tr::now,
+			lt_tag, info.tag,
+			lt_file, info.assetName,
+			lt_link, tr::link(tr::lng_update_changelog(tr::now), info.url),
+			tr::marked);
+}
 
 base::options::toggle OptionForumHideChatsList({
 	.id = kOptionForumHideChatsList,
@@ -529,18 +547,18 @@ Widget::Widget(
 	// FORK (ekzegram): the same bottom bar for ekzegram release updates.
 	Core::ForkUpdate::found(
 	) | rpl::on_next([=](const Core::ForkUpdate::Info &info) {
-		_forkUpdateUrl = info.url;
+		_forkUpdate = info;
 		checkForkUpdate();
 	}, lifetime());
 	Core::App().settings().checkForUpdatesChanges(
 	) | rpl::on_next([=](bool enabled) {
 		if (enabled) {
 			if (const auto info = Core::ForkUpdate::AvailableUpdate()) {
-				_forkUpdateUrl = info->url;
+				_forkUpdate = *info;
 				checkForkUpdate();
 			}
 		} else {
-			_forkUpdateUrl.clear();
+			_forkUpdate = {};
 			if (_updateTelegram) {
 				_updateTelegram.destroy();
 				updateControlsGeometry();
@@ -549,7 +567,7 @@ Widget::Widget(
 	}, lifetime());
 	if (Core::App().settings().checkForUpdates()) {
 		if (const auto info = Core::ForkUpdate::AvailableUpdate()) {
-			_forkUpdateUrl = info->url;
+			_forkUpdate = *info;
 			checkForkUpdate();
 		}
 	}
@@ -2710,7 +2728,7 @@ void Widget::checkForkUpdate() {
 	if (_layout == Layout::Child) {
 		return;
 	} else if (_updateTelegram
-		|| _forkUpdateUrl.isEmpty()
+		|| _forkUpdate.tag.isEmpty()
 		|| !Core::App().settings().checkForUpdates()) {
 		return;
 	}
@@ -2723,7 +2741,18 @@ void Widget::checkForkUpdate() {
 		true);
 	_updateTelegram->show();
 	_updateTelegram->setClickedCallback([=] {
-		QDesktopServices::openUrl(QUrl(_forkUpdateUrl));
+		const auto url = _forkUpdate.downloadUrl.isEmpty()
+			? _forkUpdate.url
+			: _forkUpdate.downloadUrl;
+		controller()->show(Ui::MakeConfirmBox({
+			.text = ForkUpdateDescription(_forkUpdate),
+			.confirmed = [url](Fn<void()> close) {
+				QDesktopServices::openUrl(QUrl(url));
+				close();
+			},
+			.confirmText = tr::lng_update_download(),
+			.cancelText = tr::lng_close(),
+		}));
 	});
 	if (_connecting) {
 		_connecting->raise();

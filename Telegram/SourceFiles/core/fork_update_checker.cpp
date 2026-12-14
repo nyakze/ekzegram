@@ -14,10 +14,12 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include <QtCore/QCoreApplication>
 #include <QtCore/QDateTime>
+#include <QtCore/QFile>
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
 #include <QtCore/QRegularExpression>
+#include <QtCore/QSysInfo>
 #include <QtCore/QTimer>
 #include <QtNetwork/QNetworkAccessManager>
 #include <QtNetwork/QNetworkReply>
@@ -59,6 +61,20 @@ constexpr auto kMinIntervalSec = qint64(23 * 60 * 60);
 	}
 	const auto path = QCoreApplication::applicationFilePath();
 	return !path.startsWith(u"/usr/"_q) && !path.startsWith(u"/opt/"_q);
+#endif // Q_OS_WIN || Q_OS_MACOS
+}
+
+[[nodiscard]] QString PreferredAssetName() {
+#if defined Q_OS_WIN
+	return QFile::exists(cExeDir() + u"unins000.exe"_q)
+		? u"ekzegram-setup.exe"_q
+		: u"ekzegram-windows.zip"_q;
+#elif defined Q_OS_MACOS
+	return QSysInfo::currentCpuArchitecture().startsWith(u"arm"_q)
+		? u"ekzegram-macos-arm64.dmg"_q
+		: u"ekzegram-macos-x86_64.dmg"_q;
+#else // Q_OS_WIN || Q_OS_MACOS
+	return u"ekzegram-linux.tar.xz"_q;
 #endif // Q_OS_WIN || Q_OS_MACOS
 }
 
@@ -128,6 +144,18 @@ struct Version {
 		}
 	}
 	return best;
+}
+
+[[nodiscard]] QString AssetDownloadUrl(
+		const QJsonObject &release,
+		const QString &name) {
+	for (const auto &value : release.value(u"assets"_q).toArray()) {
+		const auto asset = value.toObject();
+		if (asset.value(u"name"_q).toString() == name) {
+			return asset.value(u"browser_download_url"_q).toString();
+		}
+	}
+	return QString();
 }
 
 class Checker final : public QObject {
@@ -200,15 +228,22 @@ void Checker::perform(bool manual) {
 			}
 			Core::App().saveSettingsDelayed();
 			return;
-		}		const auto document = QJsonDocument::fromJson(data);
+		}
+		const auto document = QJsonDocument::fromJson(data);
 		const auto object = LatestListedRelease(document);
 		const auto tag = object.value(u"tag_name"_q).toString();
 		const auto parsed = ParseTag(tag);
 		if (parsed && NewerThanCurrent(*parsed)) {
 			settings.setUpdateCheckSeenTag(tag);
+			const auto assetName = PreferredAssetName();
+			const auto downloadUrl = AssetDownloadUrl(object, assetName);
 			Found().fire({
 				.tag = tag,
 				.url = object.value(u"html_url"_q).toString(),
+				.assetName = downloadUrl.isEmpty()
+					? QString()
+					: assetName,
+				.downloadUrl = downloadUrl,
 				.manual = manual,
 			});
 		} else if (manual) {
@@ -258,9 +293,15 @@ std::optional<Info> AvailableUpdate() {
 	if (!parsed || !NewerThanCurrent(*parsed)) {
 		return std::nullopt;
 	}
+	const auto assetName = PreferredAssetName();
 	return Info{
 		.tag = tag,
 		.url = u"https://github.com/nyakze/ekzegram/releases/tag/"_q + tag,
+		.assetName = assetName,
+		.downloadUrl = u"https://github.com/nyakze/ekzegram/releases/download/"_q
+			+ tag
+			+ u"/"_q
+			+ assetName,
 	};
 }
 
