@@ -143,13 +143,13 @@ constexpr auto kSearchRequestDelay = crl::time(900);
 	return info.assetName.isEmpty()
 		? tr::lng_update_available_link(
 			tr::now,
-			lt_tag, info.tag,
+			lt_tag, tr::marked(info.tag),
 			lt_link, tr::link(tr::lng_update_changelog(tr::now), info.url),
 			tr::marked)
 		: tr::lng_update_available_file(
 			tr::now,
-			lt_tag, info.tag,
-			lt_file, info.assetName,
+			lt_tag, tr::marked(info.tag),
+			lt_file, tr::marked(info.assetName),
 			lt_link, tr::link(tr::lng_update_changelog(tr::now), info.url),
 			tr::marked);
 }
