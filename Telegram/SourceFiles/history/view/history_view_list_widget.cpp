@@ -1341,6 +1341,47 @@ bool ListWidget::scrollingToBottom() const {
 	return _scrollToBottomAnimation && _scrollToAnimation.animating();
 }
 
+void ListWidget::scrollByMessage(bool down) {
+	if (_items.empty()) {
+		return;
+	} else if (_resizePending) {
+		updateSize();
+	}
+	const auto index = findItemIndexByY(_visibleTop);
+	auto target = (Element*)nullptr;
+	if (down) {
+		for (auto i = index + 1, count = int(_items.size()); i != count; ++i) {
+			if (!_items[i]->isHidden()) {
+				target = _items[i].get();
+				break;
+			}
+		}
+	} else {
+		for (auto i = index; i != 0;) {
+			--i;
+			if (!_items[i]->isHidden()) {
+				target = _items[i].get();
+				break;
+			}
+		}
+	}
+	const auto scrollMax = std::max(
+		height() - (_visibleBottom - _visibleTop),
+		0);
+	const auto targetTop = target
+		? std::clamp(itemTop(target), 0, scrollMax)
+		: (down ? scrollMax : 0);
+	if (targetTop == _visibleTop) {
+		return;
+	}
+	_scrollToAnimation.stop();
+	_scrollToBottomAnimation = false;
+	if (_kept) {
+		_kept->holding = false;
+	}
+	_delegate->listScrollTo(targetTop, false);
+}
+
 void ListWidget::scrollToCurrentVoiceMessage(
 		FullMsgId fromId,
 		FullMsgId toId) {

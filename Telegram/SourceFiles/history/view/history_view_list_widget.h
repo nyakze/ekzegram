@@ -454,6 +454,7 @@ public:
 		not_null<HistoryItem*> after,
 		not_null<HistoryItem*> item);
 	void scrollToCurrentVoiceMessage(FullMsgId fromId, FullMsgId toId);
+	void scrollByMessage(bool down);
 	[[nodiscard]] bool isEmpty() const;
 
 	[[nodiscard]] bool markingContentsRead() const;

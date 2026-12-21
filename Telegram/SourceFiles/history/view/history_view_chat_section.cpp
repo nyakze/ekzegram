@@ -26,6 +26,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "chat_helpers/tabbed_selector.h"
 #include "core/application.h"
 #include "core/click_handler_types.h"
+#include "core/core_settings.h"
 #include "core/mime_type.h"
 #include "core/shortcuts.h"
 #include "data/business/data_shortcut_messages.h"
@@ -1811,6 +1812,16 @@ void ChatWidget::setupComposeControls() {
 		}
 	}, lifetime());
 
+	const auto scrollByKey = [=](not_null<QKeyEvent*> e) {
+		_inner->sendingLandingUserScroll();
+		Tgw::ListScroll::Input(_inner.data());
+		if (Core::App().settings().fork().scrollByMessages()
+			&& (e->key() == Qt::Key_Up || e->key() == Qt::Key_Down)) {
+			_inner->scrollByMessage(e->key() == Qt::Key_Down);
+			return;
+		}
+		_scroll->keyPressEvent(e);
+	};
 	rpl::merge(
 		_composeControls->scrollKeyEvents(),
 		_inner->scrollKeyEvents()
@@ -1826,17 +1837,13 @@ void ChatWidget::setupComposeControls() {
 				return;
 			}
 		}
-		_inner->sendingLandingUserScroll();
-		Tgw::ListScroll::Input(_inner.data());
-		_scroll->keyPressEvent(e);
+		scrollByKey(e);
 	}, lifetime());
 
 	_composeControls->editLastMessageRequests(
 	) | rpl::on_next([=](not_null<QKeyEvent*> e) {
 		if (!_inner->lastMessageEditRequestNotify()) {
-			_inner->sendingLandingUserScroll();
-			Tgw::ListScroll::Input(_inner.data());
-			_scroll->keyPressEvent(e);
+			scrollByKey(e);
 		}
 	}, lifetime());
 

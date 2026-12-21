@@ -777,6 +777,7 @@ private:
 		int scrollTo,
 		HistoryItem *attachTo = nullptr,
 		Fn<std::optional<int>()> placement = nullptr);
+	void scrollByMessage(bool down);
 
 	// when scroll position or scroll area size changed this method
 	// updates the boundings of the visible area in HistoryInner

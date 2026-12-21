@@ -314,6 +314,16 @@ void BuildBehaviorSection(SectionBuilder &builder) {
 
 	AddForkToggle(
 		builder,
+		u"ekzegram/scroll_by_messages"_q,
+		tr::lng_settings_scroll_by_messages(),
+		[] { return Core::App().settings().fork().scrollByMessages(); },
+		[](bool value) {
+			Core::App().settings().fork().setScrollByMessages(value);
+		},
+		{ u"scroll"_q, u"message"_q, u"arrow"_q, u"keyboard"_q });
+
+	AddForkToggle(
+		builder,
 		u"ekzegram/copy_login_code"_q,
 		tr::lng_settings_auto_copy_login_codes(),
 		[] { return Core::App().settings().fork().copyLoginCode(); },

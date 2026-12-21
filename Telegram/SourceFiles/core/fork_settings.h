@@ -218,6 +218,13 @@ public:
 		assign(_forwardedDateTitle, value, kForwardedDateTitle);
 	}
 
+	[[nodiscard]] bool scrollByMessages() const {
+		return _scrollByMessages;
+	}
+	void setScrollByMessages(bool value) {
+		assign(_scrollByMessages, value, kScrollByMessages);
+	}
+
 	[[nodiscard]] rpl::producer<> changes() const;
 
 private:
@@ -247,8 +254,9 @@ private:
 	static constexpr auto kMarkdownClipboardText = "fork.markdownClipboardText";
 	static constexpr auto kEmojiSearchLanguages = "fork.emojiSearchLanguages";
 	static constexpr auto kForwardedDateTitle = "fork.forwardedDateTitle";
+	static constexpr auto kScrollByMessages = "fork.scrollByMessages";
 
-	static constexpr auto kAllKeys = std::array<std::string_view, 26>{
+	static constexpr auto kAllKeys = std::array<std::string_view, 27>{
 		kSquareUserpics,
 		kAudioFade,
 		kAutoSubmitPasscode,
@@ -275,6 +283,7 @@ private:
 		kMarkdownClipboardText,
 		kEmojiSearchLanguages,
 		kForwardedDateTitle,
+		kScrollByMessages,
 	};
 
 	void assign(bool &field, bool value, std::string_view key);
@@ -310,6 +319,7 @@ private:
 	QString _markdownClipboardText;
 	QString _emojiSearchLanguages;
 	bool _forwardedDateTitle = false;
+	bool _scrollByMessages = false;
 
 	rpl::event_stream<> _changes;
 

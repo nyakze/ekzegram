@@ -787,6 +787,7 @@ void Instance::applyForkOverrides() {
 		{ "lng_settings_behavior_title", "Поведение" },
 		{ "lng_settings_audio_fade", "Плавное затухание звука" },
 		{ "lng_settings_last_seen_in_dialogs", "Показывать время захода в списке диалогов" },
+		{ "lng_settings_scroll_by_messages", "Переход по сообщениям стрелками" },
 		{ "lng_settings_auto_copy_login_codes", "Автоматически копировать коды для входа" },
 		{ "lng_settings_auto_copy_login_codes_about", "Входящие коды для входа от Telegram копируются в буфер обмена. Любой, у кого есть доступ к буферу обмена, может их прочитать." },
 		{ "lng_mute_all", "Отключить уведомления у всех" },

@@ -59,6 +59,7 @@ void ForkSettings::reload() {
 	_emojiSearchLanguages = QString::fromUtf8(
 		_owner->readPref<QByteArray>(kEmojiSearchLanguages));
 	_forwardedDateTitle = _owner->readPref<bool>(kForwardedDateTitle, false);
+	_scrollByMessages = _owner->readPref<bool>(kScrollByMessages, false);
 }
 
 void ForkSettings::resetOnLastLogout() {

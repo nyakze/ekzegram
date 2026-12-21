@@ -1885,6 +1885,54 @@ void HistoryWidget::supportShareContact(Support::Contact contact) {
 	}
 }
 
+void HistoryWidget::scrollByMessage(bool down) {
+	if (!_history || !_list) {
+		return;
+	}
+	handlePendingHistoryUpdate();
+	if (!_history || !_list) {
+		return;
+	}
+	const auto top = _scroll->scrollTop();
+	const auto normalTop = _list->historyTop();
+	const auto oldTop = _list->migratedTop();
+	auto owner = (History*)nullptr;
+	auto anchor = (HistoryView::Element*)nullptr;
+	if (normalTop >= 0 && (oldTop < 0 || top >= normalTop)) {
+		owner = _history;
+		anchor = owner->findItemAndOffset(top - normalTop).first;
+	} else if (oldTop >= 0 && _migrated) {
+		owner = _migrated;
+		anchor = owner->findItemAndOffset(top - oldTop).first;
+		if (!anchor && normalTop >= 0) {
+			owner = _history;
+			anchor = owner->findItemAndOffset(top - normalTop).first;
+		}
+	}
+	if (!anchor) {
+		return;
+	}
+	auto target = down
+		? anchor->nextDisplayedInBlocks()
+		: anchor->previousDisplayedInBlocks();
+	if (!target && down && owner == _migrated && _history) {
+		target = _history->findFirstDisplayed();
+	} else if (!target && !down && owner == _history && _migrated) {
+		target = _migrated->findLastDisplayed();
+	}
+	const auto scrollMax = _scroll->scrollTopMax();
+	auto targetTop = target ? _list->itemTop(target) : -1;
+	if (targetTop < 0) {
+		targetTop = down ? scrollMax : 0;
+	}
+	targetTop = std::clamp(targetTop, 0, scrollMax);
+	if (targetTop == top) {
+		return;
+	}
+	_scrollToAnimation.stop();
+	_scroll->scrollToY(targetTop);
+}
+
 void HistoryWidget::scrollToCurrentVoiceMessage(
 		FullMsgId fromId,
 		FullMsgId toId) {
@@ -9661,6 +9709,11 @@ void HistoryWidget::keyPressEvent(QKeyEvent *e) {
 	const auto commonModifiers = e->modifiers() & kCommonModifiers;
 	const auto scrollByKey = [&] {
 		Tgw::ListScroll::Input(this);
+		if (Core::App().settings().fork().scrollByMessages()
+			&& (e->key() == Qt::Key_Up || e->key() == Qt::Key_Down)) {
+			scrollByMessage(e->key() == Qt::Key_Down);
+			return;
+		}
 		_scroll->keyPressEvent(e);
 	};
 	if (e->key() == Qt::Key_Escape) {

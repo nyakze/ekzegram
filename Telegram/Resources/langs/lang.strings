@@ -9712,6 +9712,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_settings_last_seen_in_dialogs" = "Show last seen time in list of dialogs";
 "lng_settings_auto_copy_login_codes" = "Auto-copy incoming login codes";
 "lng_settings_auto_copy_login_codes_about" = "Incoming login codes from Telegram are copied to the clipboard. Anyone with access to the clipboard can read them.";
+"lng_settings_scroll_by_messages" = "Scroll by messages with arrow keys";
 "lng_mute_all" = "Mute all";
 "lng_mute_all_sure" = "Are you sure you want to mute all chats in this folder?";
 
