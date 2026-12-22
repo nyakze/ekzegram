@@ -4,12 +4,12 @@
 # Releases (ekzegram-linux.tar.xz). No compilation of tdesktop needed.
 #
 # pkgver is the upstream version; pkgrel is the fork build:
-# v7.5.3-ekzegram1 -> 7.5.3-1 (a packaging rebuild of build 1 would be
-# 7.5.3-1.1). When building manually for a new release, bump them accordingly;
+# v7.5.4-ekzegram1 -> 7.5.4-1 (a packaging rebuild of build 1 would be
+# 7.5.4-1.1). When building manually for a new release, bump them accordingly;
 # the CI workflow does this automatically.
 
 pkgname=ekzegram-bin
-pkgver=7.5.3
+pkgver=7.5.4
 pkgrel=1
 pkgdesc="Unofficial Telegram Desktop fork (prebuilt release binary)"
 arch=('x86_64')
@@ -34,7 +34,7 @@ options=('!strip' '!debug')
 # workflow rewrites this to 'gz' automatically for old tags.
 _ext=xz
 
-# 7.5.3-1 -> v7.5.3-ekzegram1; 7.5.3-1.1 keeps the same fork build.
+# 7.5.4-1 -> v7.5.4-ekzegram1; 7.5.4-1.1 keeps the same fork build.
 _tag="v${pkgver}-ekzegram${pkgrel%%.*}"
 source=("${pkgname}-${pkgver}.tar.${_ext}::https://github.com/nyakze/ekzegram/releases/download/${_tag}/ekzegram-linux.tar.${_ext}"
         "SHA256SUMS.txt::https://github.com/nyakze/ekzegram/releases/download/${_tag}/SHA256SUMS.txt"
