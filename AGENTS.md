@@ -269,6 +269,9 @@ reading every helper page.
 - Never create backup branches or tags before a rebase, reorder, squash or
   other history rewrite: the branch reflog keeps the old tip, so report its
   sha as the undo path.
+- Fork release builds: when changing the shipped app or `core/version.h`,
+  follow `.agents/shared/fork-release.md` (bump `ForkBuildNumber` in the
+  same commit).
 
 ## Local Storage Serialization
 
