@@ -79,6 +79,7 @@ enum class Command {
 	ShowRichEditor,
 	ToggleWebPagePreview,
 	StashMessage,
+	ShowEmojiPanel,
 
 	RecordVoice,
 	RecordRound,

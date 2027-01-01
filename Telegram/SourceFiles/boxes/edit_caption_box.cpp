@@ -638,13 +638,15 @@ void EditCaptionBox::setupField() {
 		Unexpected("Action in MimeData hook.");
 	}, _field.get()));
 
-	_aiButton = Ui::SetupCaptionAiButton({
-		.parent = this,
-		.field = _field.get(),
-		.session = &_controller->session(),
-		.show = _controller->uiShow(),
-		.chatStyle = chatStyle,
-	});
+	if (!_historyItem->history()->peer->isSecretChat()) {
+		_aiButton = Ui::SetupCaptionAiButton({
+			.parent = this,
+			.field = _field.get(),
+			.session = &_controller->session(),
+			.show = _controller->uiShow(),
+			.chatStyle = chatStyle,
+		});
+	}
 }
 
 void EditCaptionBox::setupFieldAutocomplete() {

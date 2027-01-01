@@ -1408,13 +1408,16 @@ void HistoryWidget::refreshTabbedPanel() {
 }
 
 void HistoryWidget::initVoiceRecordBar() {
-	_voiceRecordBar->setRecordingCallbacks([=] {
-		return _peer;
-	}, [=] {
-		return replyTo().messageId;
-	}, [=] {
-		return showSlowmodeError();
-	});
+	_voiceRecordBar->bindToSection(this);
+	_voiceRecordBar->setRecordingCallbacks(
+		[=] { return _peer; },
+		[=] { return replyTo().messageId; },
+		[=] {
+			return (!_editMsgId && !bypassNormalDraftHandling())
+				? Data::DraftKey::Local(MsgId(), PeerId())
+				: Data::DraftKey::None();
+		},
+		[=] { return showSlowmodeError(); });
 	_voiceRecordBar->setTTLFilter([=] {
 		if (_editMsgId) {
 			return false;
@@ -1460,6 +1463,7 @@ void HistoryWidget::initVoiceRecordBar() {
 			Data::DraftKey::Local(MsgId(), PeerId()),
 			_field);
 	}) | rpl::on_next([=](const QString &text) {
+		_voiceRecordBar->discardVoiceDraft();
 		_voiceRecordBar->dismiss();
 		setFieldText({ text });
 		send({});
@@ -1769,6 +1773,12 @@ void HistoryWidget::initTabbedSelector() {
 	});
 
 	const auto selector = controller()->tabbedSelector();
+
+	selector->bindKeyboardShortcut(_field.data(), [=] {
+		if (_tabbedPanel && _tabbedSelectorToggle->isVisible()) {
+			_tabbedPanel->showAnimated();
+		}
+	});
 
 	base::install_event_filter(this, selector, [=](not_null<QEvent*> e) {
 		if (_tabbedPanel && e->type() == QEvent::ParentChange) {
@@ -3718,6 +3728,7 @@ void HistoryWidget::showHistory(
 		_membersDropdown.destroy();
 		_scrollToAnimation.stop();
 
+		_voiceRecordBar->dismiss();
 		setHistory(nullptr);
 		_list = nullptr;
 		_peer = nullptr;
@@ -3936,6 +3947,9 @@ void HistoryWidget::showHistory(
 		session().local().readDraftsWithCursors(_history);
 		if (!applyDraft()) {
 			clearFieldText();
+		}
+		if (canWriteMessage() && !_isInlineBot) {
+			_voiceRecordBar->restoreVoiceDraft();
 		}
 		checkCharsCount();
 		_aiRewrite->setPeer(_peer);
@@ -6311,6 +6325,9 @@ void HistoryWidget::sendVoice(
 		data.videoSource,
 		data.transcription,
 		action);
+	if (data.clearVoiceDraft) {
+		data.clearVoiceDraft();
+	}
 	_voiceRecordBar->clearListenState(data.preview);
 	if (_draftHeldByRecording && !isSearching()) {
 		applyDraft();
@@ -6893,6 +6910,9 @@ void HistoryWidget::showFinished() {
 	}
 	_showAnimation = nullptr;
 	doneShow();
+	if (canWriteMessage() && !_isInlineBot) {
+		_voiceRecordBar->restoreVoiceDraft();
+	}
 	synteticScrollToY(_scroll->scrollTop());
 }
 
@@ -7743,7 +7763,7 @@ void HistoryWidget::switchToSearch(QString query, PeerData *from) {
 			setInnerFocus();
 		}, _composeSearch->lifetime());
 	});
-	if (!preventsClose(search)) {
+	if (!preventsClose(search, Window::SectionCloseReason::KeepSection)) {
 		search();
 	}
 }
@@ -7952,14 +7972,6 @@ void HistoryWidget::setTabbedPanel(std::unique_ptr<TabbedPanel> panel) {
 			&st::historyRecordVoiceFgActive,
 			&st::historyRecordVoiceRippleBgActive);
 	}
-}
-
-bool HistoryWidget::preventsClose(Fn<void()> &&continueCallback) const {
-	if (_voiceRecordBar->isActive()) {
-		_voiceRecordBar->showDiscardBox(std::move(continueCallback));
-		return true;
-	}
-	return false;
 }
 
 void HistoryWidget::toggleTabbedSelectorMode() {
@@ -8184,10 +8196,6 @@ void HistoryWidget::moveFieldControls() {
 		bottom -= keyboardHeight;
 		_kbScroll->setGeometryToLeft(0, bottom, width(), keyboardHeight);
 	}
-
-// (_botMenu) (_attachToggle|_replaceMedia) (_sendAs) ---- _inlineResults ------------------------------ _tabbedPanel ------ _fieldBarCancel
-// (_attachDocument|_attachPhoto) _field (_ttlInfo) (_scheduled) (_giftToUser) (_silent|_cmdStart|_kbShow) (_toggleSuggestPost) (_kbHide|_tabbedSelectorToggle) _send
-// (_botStart|_unblock|_joinChannel|_muteUnmute|_reportMessages)
 
 	auto buttonsBottom = bottom - _attachToggle->height();
 	auto left = st::historySendRight;
